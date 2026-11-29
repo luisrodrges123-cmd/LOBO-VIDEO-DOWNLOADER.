@@ -8,7 +8,7 @@ Plataforma inicial para validar y registrar consultas de enlaces multimedia con 
 
 Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, límites y mantenimiento; panel web responsive básico; migración SQL; estructura inicial Android Studio/Kotlin; configuración Render y pruebas unitarias del validador.
 
-La app Android es un esqueleto visual de Android Studio y todavía **no** implementa autenticación, consumo del API, historial ni compilación verificada. Recuperación de contraseña, envío de correo, eliminación de cuenta, permisos editoriales avanzados, borrado/retención automatizados, configuración UI de APK/integraciones y gráficos del panel siguen pendientes. No se publica APK ni sitio desde este proyecto. El registro público inicial crea rol `user`; administra acceso a `admin:create` y protege la cuenta de administrador.
+La app Android es un esqueleto visual de Android Studio y todavía **no** implementa autenticación, consumo del API, historial ni compilación verificada. Recuperación de contraseña, envío de correo, eliminación de cuenta, permisos editoriales avanzados, borrado/retención automatizados, configuración UI de APK/integraciones y gráficos del panel siguen pendientes. La web está publicada en Render; no se publica un APK funcional. El registro público crea rol `user`; el panel `/admin/` requiere una cuenta con rol admin.
 
 ## Tecnologías y requisitos
 
@@ -51,10 +51,17 @@ La contraseña se procesa con bcrypt (12 rondas); las consultas usan parámetros
 
 Antes de producción: configura dominio HTTPS, `APP_ORIGIN`, `PUBLIC_BASE_URL`, `DATABASE_URL`, `SESSION_SECRET`, proxy de Render, políticas de retención, correo transaccional, términos y privacidad revisados, monitoreo y copias de seguridad. La verificación de URL bloquea IP literal/locales, pero la protección SSRF completa (DNS rebinding y rangos IPv6 privados) será necesaria antes de habilitar cualquier fetch remoto. Actualmente no se hace ese fetch.
 
-## Render
+## Despliegue y páginas
 
-El archivo `render.yaml` declara servicio Node y PostgreSQL. Conecta el repositorio en Render, revisa los recursos y define `APP_ORIGIN`, `INITIAL_ADMIN_EMAIL` y una contraseña inicial fuerte. Después del primer despliegue ejecuta en el shell del servicio `npm run db:migrate` y `npm run admin:create`. Revisa el health check `/api/health`. Render puede aplicar cargos según el plan elegido.
+La web está en Render Free con Node.js (`npm install`), arranque `npm run db:migrate && npm start`, health check `/api/health` y Neon PostgreSQL. La conexión y `SESSION_SECRET` están guardados como secretos de entorno de Render; no los guardes en Git. El servicio funciona en `https://lobo-video-downloader.onrender.com`.
 
+- Usuarios: `https://lobo-video-downloader.onrender.com/` (registro e inicio de sesión en la misma página).
+- Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión con rol admin).
+- Salud de aplicación y base: `https://lobo-video-downloader.onrender.com/api/health`.
+
+La primera cuenta admin debe crearse explícitamente con `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD`, luego ejecuta `npm run admin:create` una sola vez. No hay recuperación de contraseña configurada. Las altas públicas siguen siendo cuentas normales.
+
+La plataforma actualmente valida enlaces, registra operaciones autenticadas y abre la plataforma de origen cuando no existe integración autorizada. **Todavía no descarga archivos de video** ni evade DRM o controles de acceso. La prueba en producción confirmó la migración y la respuesta `{"status":"ok","database":"connected"}`. Render Free puede tardar en despertar después de inactividad; Neon Free tiene límites de uso y no ofrece SLA.
 ## Android
 
 Abre la carpeta `android/` desde Android Studio y configura el SDK 35. Este scaffold todavía no contiene la conexión autenticada al backend ni una URL de API configurable; no distribuir como APK funcional. Para publicar se requiere implementar sesión segura, networking HTTPS y verificación de firma/versiones, probar en dispositivo y firmar un release con una clave administrada fuera del repositorio.
