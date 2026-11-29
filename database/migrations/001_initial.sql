@@ -7,6 +7,11 @@ CREATE TABLE IF NOT EXISTS users (
  daily_limit integer NOT NULL DEFAULT 10 CHECK (daily_limit BETWEEN 0 AND 1000),
  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_status text NOT NULL DEFAULT 'free';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id text;
+CREATE TABLE IF NOT EXISTS billing_events (event_id text PRIMARY KEY, received_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS user_roles (user_id uuid REFERENCES users(id) ON DELETE CASCADE, role text NOT NULL CHECK(role IN ('user','admin')), PRIMARY KEY(user_id,role));
 CREATE TABLE IF NOT EXISTS user_sessions (sid varchar PRIMARY KEY, sess json NOT NULL, expire timestamptz NOT NULL);
 CREATE INDEX IF NOT EXISTS user_sessions_expire_idx ON user_sessions(expire);

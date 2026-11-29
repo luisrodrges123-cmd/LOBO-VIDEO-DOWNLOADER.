@@ -1,141 +1,23 @@
 const $ = selector => document.querySelector(selector);
-let userCache = [];
-
+const root = $('#pageContent');
+const page = document.body.dataset.page;
+const titles = {dashboard:['Resumen general','Actividad, crecimiento y estado de la plataforma.'],users:['Usuarios','Busca cuentas, revisa su plan y administra sus límites.'],activity:['Actividad','Historial de consultas registradas en la plataforma.'],premium:['Plan Premium','Precio, conexión del proveedor de pagos y membresías activas.'],settings:['Ajustes','Estado del servicio y modo de mantenimiento.'],logs:['Auditoría','Registro de cambios y eventos administrativos.']};
 async function api(path, options = {}) {
-  const response = await fetch(`/api${path}`, {
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  });
-  const data = await response.json().catch(() => ({}));
+  const response = await fetch(`/api${path}`, {credentials:'same-origin',headers:{'Content-Type':'application/json'},...options});
+  const data = await response.json().catch(()=>({}));
   if (!response.ok) throw Error(data.error || 'No se pudo completar la solicitud.');
   return data;
 }
-
-function say(message) { $('#msg').textContent = message; }
-
-function metric(label, value, note, accent = '') {
-  const card = document.createElement('article');
-  card.className = `metric-card ${accent}`;
-  const name = document.createElement('span'); name.textContent = label;
-  const number = document.createElement('strong'); number.textContent = Number(value || 0).toLocaleString('es-MX');
-  const detail = document.createElement('small'); detail.textContent = note;
-  card.append(name, number, detail);
-  return card;
-}
-
-function renderStats(data) {
-  const root = $('#stats'); root.replaceChildren(
-    metric('Usuarios registrados', data.users, `${data.new_today} nuevos hoy`, 'blue'),
-    metric('Cuentas activas', data.active, `${data.blocked} bloqueadas`, 'green'),
-    metric('Consultas hoy', data.today, 'Cupo de 10 al día por cuenta', 'cyan'),
-    metric('Consultas · 7 días', data.last_7_days, `${data.operations} en total`, 'amber')
-  );
-  renderTrend(data.trend || []);
-  renderPlatforms(data.platforms || []);
-  renderTopUsers(data.topUsers || []);
-}
-
-function renderTrend(days) {
-  const root = $('#trend'); root.replaceChildren();
-  const max = Math.max(1, ...days.map(day => Number(day.value)));
-  for (const day of days) {
-    const column = document.createElement('div'); column.className = 'trend-column';
-    const value = document.createElement('span'); value.className = 'trend-value'; value.textContent = day.value;
-    const track = document.createElement('div'); track.className = 'trend-track';
-    const bar = document.createElement('i'); bar.style.height = `${Math.max(5, Number(day.value) / max * 100)}%`; track.append(bar);
-    const label = document.createElement('small'); label.textContent = new Date(`${day.date}T12:00:00`).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
-    column.append(value, track, label); root.append(column);
-  }
-}
-
-function renderPlatforms(platforms) {
-  const root = $('#platformStats'); root.replaceChildren();
-  const colors = ['#27d8ec', '#3c8cff', '#51dfb1', '#f0b45b'];
-  if (!platforms.length) { root.textContent = 'Todavía no hay consultas registradas.'; return; }
-  const max = Math.max(1, ...platforms.map(item => Number(item.value)));
-  platforms.forEach((item, index) => {
-    const row = document.createElement('div'); row.className = 'platform-stat';
-    const top = document.createElement('div'); top.className = 'platform-stat-top';
-    const name = document.createElement('span'); name.textContent = item.platform;
-    const amount = document.createElement('b'); amount.textContent = item.value;
-    const track = document.createElement('div'); track.className = 'platform-track';
-    const bar = document.createElement('i'); bar.style.width = `${Number(item.value) / max * 100}%`; bar.style.background = colors[index % colors.length];
-    track.append(bar); top.append(name, amount); row.append(top, track); root.append(row);
-  });
-}
-
-function renderTopUsers(users) {
-  const root = $('#topUsers'); root.replaceChildren();
-  if (!users.length) { root.textContent = 'Aún no hay actividad.'; return; }
-  users.forEach((user, index) => {
-    const row = document.createElement('div'); row.className = 'activity-row';
-    const identity = document.createElement('span'); identity.textContent = `${index + 1}. ${user.username}`;
-    const value = document.createElement('b'); value.textContent = `${user.operations} consultas`;
-    row.append(identity, value); root.append(row);
-  });
-}
-
-function renderUsers(users) {
-  userCache = users;
-  const box = $('#users'); box.replaceChildren();
-  if (!users.length) { box.textContent = 'No hay usuarios que coincidan.'; return; }
-  for (const user of users) {
-    const row = document.createElement('div'); row.className = 'admin-user-row';
-    const identity = document.createElement('div'); identity.className = 'admin-user-identity';
-    const name = document.createElement('b'); name.textContent = user.username;
-    const email = document.createElement('small'); email.textContent = user.email;
-    const status = document.createElement('span'); status.className = `user-status ${user.status}`; status.textContent = user.status === 'active' ? 'Activa' : user.status === 'blocked' ? 'Bloqueada' : user.status;
-    identity.append(name, email, status);
-    const controls = document.createElement('div'); controls.className = 'admin-user-controls';
-    const limit = document.createElement('input'); limit.type = 'number'; limit.min = '0'; limit.max = '10'; limit.value = Math.min(10, user.daily_limit); limit.setAttribute('aria-label', `Límite diario para ${user.username}`);
-    const save = document.createElement('button'); save.className = 'ghost'; save.textContent = 'Límite';
-    save.onclick = async () => {
-      try { await api(`/admin/users/${user.id}`, { method: 'PUT', body: JSON.stringify({ dailyLimit: Number(limit.value) }) }); say(`Límite actualizado para ${user.username}.`); }
-      catch (error) { say(error.message); }
-    };
-    const toggle = document.createElement('button'); toggle.className = 'ghost'; toggle.textContent = user.status === 'blocked' ? 'Desbloquear' : 'Bloquear';
-    toggle.onclick = async () => { try { await api(`/admin/users/${user.id}/${user.status === 'blocked' ? 'unblock' : 'block'}`, { method: 'POST' }); await loadUsers($('#search').value); } catch (error) { say(error.message); } };
-    controls.append(limit, save, toggle); row.append(identity, controls); box.append(row);
-  }
-}
-
-async function loadUsers(search = '') {
-  const result = await api(`/admin/users?q=${encodeURIComponent(search)}`);
-  renderUsers(result.users);
-}
-
-async function load() {
-  try {
-    const dashboard = await api('/admin/dashboard'); renderStats(dashboard);
-    const maintenance = await api('/maintenance');
-    $('#maint').checked = !!maintenance.enabled; $('#maintMessage').value = maintenance.message || '';
-    await loadUsers();
-    const operations = await api('/admin/downloads');
-    const list = $('#ops'); list.replaceChildren();
-    for (const item of operations.items.slice(0, 8)) {
-      const row = document.createElement('div'); row.className = 'activity-row';
-      const detail = document.createElement('span'); detail.textContent = `${item.email || 'Cuenta eliminada'} · ${item.platform}`;
-      const date = document.createElement('small'); date.textContent = new Date(item.created_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
-      row.append(detail, date); list.append(row);
-    }
-    if (!operations.items.length) list.textContent = 'Aún no hay consultas registradas.';
-    $('#adminContent').hidden = false; $('#accessState').hidden = true; $('#logout').hidden = false;
-    $('#updatedAt').textContent = `Actualizado ${new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
-  } catch (error) {
-    $('#adminContent').hidden = true; $('#logout').hidden = true; $('#accessState').hidden = false; $('#loginLink').hidden = false;
-    if (error.message.includes('permisos') || error.message.includes('sesión')) say('Inicia sesión desde el sitio con una cuenta administradora para ver este panel.');
-    else say(`No se pudo cargar el panel: ${error.message}`);
-  }
-}
-
-$('#searchBtn').onclick = () => loadUsers($('#search').value).catch(error => say(error.message));
-$('#search').addEventListener('keydown', event => { if (event.key === 'Enter') $('#searchBtn').click(); });
-$('#saveMaint').onclick = async () => {
-  try {
-    await api('/admin/maintenance', { method: 'PUT', body: JSON.stringify({ enabled: $('#maint').checked, message: $('#maintMessage').value }) });
-    say('Mantenimiento actualizado.');
-  } catch (error) { say(error.message); }
-};
-$('#logout').onclick = async () => { await api('/auth/logout', { method: 'POST' }); location.href = '/'; };
-load();
+function say(message, error = false) { const box = $('#adminMessage'); box.textContent = message; box.classList.toggle('error', error); }
+function el(tag, text, cls) { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node; }
+function card(label, value, note, accent='') { const node=el('article',undefined,`metric-card ${accent}`);node.append(el('span',label),el('strong',Number(value||0).toLocaleString('es-MX')),el('small',note));return node; }
+function table(headers, rows) { const wrap=el('div',undefined,'admin-table-wrap'), t=el('table',undefined,'admin-table'), head=el('thead'), hr=el('tr'); headers.forEach(h=>hr.append(el('th',h)));head.append(hr);const body=el('tbody');rows.forEach(row=>body.append(row));t.append(head,body);wrap.append(t);return wrap; }
+function empty(message) { root.replaceChildren(el('div',message,'admin-empty')); }
+async function dashboard(){const d=await api('/admin/dashboard');const metrics=el('div',undefined,'admin-metrics');metrics.append(card('Usuarios registrados',d.users,`${d.new_today} nuevos hoy`,'blue'),card('Cuentas activas',d.active,`${d.blocked} bloqueadas`,'green'),card('Premium activo',d.premium,'Suscripciones vigentes','amber'),card('Consultas · 7 días',d.last_7_days,`${d.operations} registradas en total`,'cyan'));const grid=el('div',undefined,'admin-grid');const chart=el('article',undefined,'admin-card');chart.append(el('span','ÚLTIMOS 14 DÍAS','card-kicker'),el('h2','Consultas por día'));const bars=el('div',undefined,'admin-bars');const max=Math.max(1,...d.trend.map(x=>Number(x.value)));d.trend.forEach(x=>{const col=el('div',undefined,'admin-bar-col'),bar=el('i');bar.style.height=`${Math.max(4,Number(x.value)/max*100)}%`;bar.title=`${x.date}: ${x.value}`;col.append(bar,el('small',new Date(`${x.date}T12:00:00`).toLocaleDateString('es-MX',{day:'2-digit',month:'short'})));bars.append(col);});chart.append(bars);const platforms=el('article',undefined,'admin-card');platforms.append(el('span','ÚLTIMOS 30 DÍAS','card-kicker'),el('h2','Plataformas'));const list=el('div',undefined,'admin-activity-list');(d.platforms||[]).forEach(x=>{const row=el('div',undefined,'activity-row');row.append(el('span',x.platform),el('b',`${x.value} consultas`));list.append(row);});if(!d.platforms.length)list.append(el('p','Sin consultas registradas.'));platforms.append(list);grid.append(chart,platforms);const leaders=el('article',undefined,'admin-card');leaders.append(el('span','PARTICIPACIÓN','card-kicker'),el('h2','Usuarios más activos'));const top=el('div',undefined,'admin-activity-list');d.topUsers.forEach((u,i)=>{const row=el('div',undefined,'activity-row');row.append(el('span',`${i+1}. ${u.username}`),el('b',`${u.operations} consultas`));top.append(row);});if(!d.topUsers.length)top.append(el('p','Sin actividad todavía.'));leaders.append(top);root.replaceChildren(metrics,grid,leaders);$('#updatedAt').textContent=`Actualizado ${new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}`;}
+async function users(){const controls=el('div',undefined,'admin-toolbar'),search=el('input');search.placeholder='Buscar nombre o correo';search.setAttribute('aria-label','Buscar usuario');const button=el('button','Buscar','ghost');controls.append(search,button);const data=await api('/admin/users');const list=el('div',undefined,'admin-user-list');function render(items){list.replaceChildren();if(!items.length){list.append(el('p','No se encontraron usuarios.'));return;}items.forEach(u=>{const row=el('article',undefined,'admin-user-row'),identity=el('div',undefined,'admin-user-identity');identity.append(el('b',u.username),el('small',u.email),el('span',`${u.status==='active'?'Activa':'Bloqueada'} · ${u.premium_status==='active'||u.premium_status==='trialing'?'Premium':'Gratis'}`,`user-status ${u.status}`));const actions=el('div',undefined,'admin-user-controls'),limit=el('input');limit.type='number';limit.min='0';limit.max='10';limit.value=Math.min(10,u.daily_limit);limit.setAttribute('aria-label',`Límite diario gratis de ${u.username}`);const save=el('button','Guardar límite','ghost');save.onclick=async()=>{try{await api(`/admin/users/${u.id}`,{method:'PUT',body:JSON.stringify({dailyLimit:Number(limit.value)})});say(`Límite actualizado para ${u.username}.`);}catch(e){say(e.message,true);}};const toggle=el('button',u.status==='blocked'?'Desbloquear':'Bloquear','ghost');toggle.onclick=async()=>{try{await api(`/admin/users/${u.id}/${u.status==='blocked'?'unblock':'block'}`,{method:'POST'});say('Estado actualizado.');await users();}catch(e){say(e.message,true);}};actions.append(limit,save,toggle);row.append(identity,actions);list.append(row);});}render(data.users);button.onclick=async()=>{try{const result=await api(`/admin/users?q=${encodeURIComponent(search.value)}`);render(result.users);}catch(e){say(e.message,true);}};search.addEventListener('keydown',e=>{if(e.key==='Enter')button.click();});root.replaceChildren(controls,list);}
+async function activity(){const d=await api('/admin/downloads');if(!d.items.length)return empty('Todavía no hay actividad.');const rows=d.items.map(x=>{const tr=el('tr');[new Date(x.created_at).toLocaleString('es-MX'),x.email||'Cuenta eliminada',x.platform,x.status,x.detail].forEach(v=>tr.append(el('td',String(v||''))));return tr;});root.replaceChildren(table(['Fecha','Usuario','Plataforma','Estado','Detalle'],rows));}
+async function premium(){const [status,usersData]=await Promise.all([api('/billing/status'),api('/admin/premium')]);const info=el('section',undefined,'admin-card premium-admin-card');info.append(el('span','PRECIO CONFIGURADO','card-kicker'),el('h2','$50 MXN · mensual'),el('p',`Gratis: ${status.freeLimit} consultas al día · Premium: ${status.premiumLimit} consultas al día.`));const flag=el('p',status.configured?'Stripe está conectado.':'Pagos pendientes de conectar en Render.');flag.className=status.configured?'billing-ready':'billing-pending';const link=el('a','Abrir Stripe Products','primary');link.href='https://dashboard.stripe.com/products';link.target='_blank';link.rel='noopener noreferrer';info.append(flag,link);if(!status.configured){const help=el('div',undefined,'billing-help');help.append(el('p','En Stripe crea LOBO Premium por $50 MXN con recurrencia mensual. En Render agrega STRIPE_SECRET_KEY, STRIPE_PRICE_ID y STRIPE_WEBHOOK_SECRET.'),el('code','Webhook URL: https://lobo-video-downloader.onrender.com/api/billing/webhook'));info.append(help);}const rows=usersData.items.map(u=>{const tr=el('tr');[u.username,u.email,u.premium_status,u.premium_until?new Date(u.premium_until).toLocaleDateString('es-MX'):'—'].forEach(v=>tr.append(el('td',String(v||''))));return tr;});const listing=usersData.items.length?table(['Usuario','Correo','Estado','Vigencia'],rows):el('div','Aún no hay suscripciones Premium.','admin-empty');root.replaceChildren(info,el('h2','Suscripciones activas'),listing);}
+async function settings(){const state=await api('/maintenance');const form=el('section',undefined,'admin-card settings-form');const heading=el('div',undefined,'card-heading');heading.append(el('div','MODO DE MANTENIMIENTO','card-kicker'));form.append(heading);const label=el('label',undefined,'maintenance-toggle'),check=el('input');check.type='checkbox';check.checked=!!state.enabled;label.append(check,el('span','Pausar temporalmente las consultas'));const textarea=el('textarea');textarea.maxLength=500;textarea.placeholder='Mensaje para usuarios';textarea.value=state.message||'';const save=el('button','Guardar ajustes','primary');save.onclick=async()=>{try{await api('/admin/maintenance',{method:'PUT',body:JSON.stringify({enabled:check.checked,message:textarea.value})});say('Ajustes guardados correctamente.');}catch(e){say(e.message,true);}};form.append(label,textarea,save,el('p','Límites actuales: 10 consultas por día en Gratis y 100 en Premium.','admin-footnote'));root.replaceChildren(form);}
+async function logs(){const d=await api('/admin/logs');if(!d.items.length)return empty('Aún no hay eventos de auditoría.');const rows=d.items.map(x=>{const tr=el('tr'),details=JSON.stringify(x.metadata||{});[new Date(x.created_at).toLocaleString('es-MX'),x.event,x.actor_id||'Sistema',details].forEach(v=>tr.append(el('td',String(v))));return tr;});root.replaceChildren(table(['Fecha','Evento','Actor','Detalles'],rows));}
+async function boot(){const [title,description]=titles[page]||titles.dashboard;$('#pageTitle').textContent=title;$('#pageDescription').textContent=description;document.querySelector(`[data-link="${page}"]`)?.classList.add('active');$('#logout').onclick=async()=>{await api('/auth/logout',{method:'POST'});location.href='/';};try{const me=await api('/auth/me');if(!me.user?.roles?.includes('admin'))throw Error('Inicia sesión en la página principal con una cuenta administradora para continuar.');const loaders={dashboard,users,activity,premium,settings,logs};await (loaders[page]||dashboard)();}catch(e){root.replaceChildren(el('h2','Acceso al panel'),el('p',e.message,'admin-empty'));say(e.message,true);const login=el('a','Ir a iniciar sesión','primary');login.href='/';root.append(login);}}
+boot();

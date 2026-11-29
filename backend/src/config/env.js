@@ -11,6 +11,9 @@ const schema = z.object({
   INITIAL_ADMIN_EMAIL: z.string().email().optional(),
   INITIAL_ADMIN_USERNAME: z.string().regex(/^[a-zA-Z0-9_]{3,32}$/).optional(),
   INITIAL_ADMIN_PASSWORD: z.string().min(12).optional(),
-  PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000')
+  PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000'),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_PRICE_ID: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional()
 });
 export const env = schema.parse(process.env);
