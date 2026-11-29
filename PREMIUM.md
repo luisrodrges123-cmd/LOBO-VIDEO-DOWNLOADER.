@@ -28,3 +28,5 @@ Sin estas variables y la confirmación de Stripe no se habilitan los pagos ni se
 - Admin auditoría: `/admin/logs.html`
 
 Las rutas administrativas requieren una cuenta con rol `admin`.
+
+En **Usuarios**, el administrador puede otorgar 30 días Premium manuales, revocar el acceso, ajustar el límite Gratis, bloquear/desbloquear y eliminar cuentas. Quitar acceso Premium no cancela automáticamente una suscripción con Stripe; cancelar desde Stripe es necesario para detener cobros. La eliminación es permanente, elimina el historial del usuario y está bloqueada para cuentas admin o suscripciones que sigan activas.
