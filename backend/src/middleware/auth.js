@@ -1,0 +1,2 @@
+export function requireAuth(req,res,next) { if (!req.session.user) return res.status(401).json({error:'Inicia sesión para continuar.'}); if (req.session.user.status !== 'active') return res.status(403).json({error:'La cuenta no está activa.'}); next(); }
+export function requireAdmin(req,res,next) { if (!req.session.user || !req.session.user.roles?.includes('admin')) return res.status(403).json({error:'Se requieren permisos administrativos.'}); next(); }

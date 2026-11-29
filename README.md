@@ -1,2 +1,73 @@
 # LOBO-VIDEO-DOWNLOADER.
+
 descargas vip
+
+Plataforma inicial para validar y registrar consultas de enlaces multimedia con énfasis en el uso autorizado. Este repositorio no descarga videos ni evade DRM, privacidad o controles de acceso. Las integraciones vienen deshabilitadas; sin una integración oficial o autorizada, la interfaz ofrece abrir el enlace original.
+
+## Estado real de esta entrega
+
+Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, límites y mantenimiento; panel web responsive básico; migración SQL; estructura inicial Android Studio/Kotlin; configuración Render y pruebas unitarias del validador.
+
+La app Android es un esqueleto visual de Android Studio y todavía **no** implementa autenticación, consumo del API, historial ni compilación verificada. Recuperación de contraseña, envío de correo, eliminación de cuenta, permisos editoriales avanzados, borrado/retención automatizados, configuración UI de APK/integraciones y gráficos del panel siguen pendientes. No se publica APK ni sitio desde este proyecto. El registro público inicial crea rol `user`; administra acceso a `admin:create` y protege la cuenta de administrador.
+
+## Tecnologías y requisitos
+
+- Node.js 20 o superior y npm.
+- PostgreSQL 14 o superior (extensiones `pgcrypto` y `citext`).
+- Android Studio con Android SDK 35 y JDK compatible con Gradle/AGP 8.7.
+
+## Ejecutar localmente
+
+1. Copia `.env.example` a `.env` y configura valores propios, especialmente `SESSION_SECRET` (32+ caracteres), `DATABASE_URL` y el origen web.
+2. Crea una base de datos PostgreSQL vacía.
+3. Instala dependencias y migra:
+
+   ```sh
+   npm install
+   npm run db:migrate
+   npm run admin:create
+   npm start
+   ```
+
+4. Abre `http://localhost:3000`. Para desarrollo, puedes usar `npm run dev`.
+
+`INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD` solo se usan al ejecutar el script explícito de creación. Cambia o elimina esas variables después. El script actualiza el hash si el correo ya existe y asigna rol admin; guárdalas fuera de Git.
+
+## API disponible
+
+- Auth: `POST /api/auth/register`, `/login`, `/logout`; `GET /api/auth/me`.
+- Usuario: `GET/PUT /api/user/profile`, `GET /api/user/history`, `/statistics`.
+- Enlaces: `POST /api/download/validate`, `/process`; `GET /api/download/history`, `/status/:id`.
+- Admin: `GET /api/admin/dashboard`, `/users`, `/downloads`, `/logs`; `PUT /api/admin/users/:id`; `POST /api/admin/users/:id/block|unblock`.
+- Configuración: `GET /api/settings`, `PUT /api/admin/settings`, `GET /api/maintenance`, `PUT /api/admin/maintenance`.
+- App: `GET /api/app/version`, `/api/app/update?versionCode=1`.
+- Salud: `GET /api/health`.
+
+La recuperación de contraseña no está habilitada hasta configurar un proveedor de correo y un flujo de tokens verificado. Las URL de enlaces se guardan en el historial; define y comunica una política de retención apropiada antes de producción.
+
+## Seguridad y producción
+
+La contraseña se procesa con bcrypt (12 rondas); las consultas usan parámetros SQL; Helmet, límite de solicitudes de autenticación, CORS por origen, cookie HttpOnly/SameSite y controles de rol están configurados. HTTPS es obligatorio para cookies seguras en producción. CORS/CSRF deben revisarse al cambiar el modelo de dominios; no se permiten hosts locales y sólo se detecta la plataforma, no se hace fetch remoto a la URL recibida. No guardes secretos en Git.
+
+Antes de producción: configura dominio HTTPS, `APP_ORIGIN`, `PUBLIC_BASE_URL`, `DATABASE_URL`, `SESSION_SECRET`, proxy de Render, políticas de retención, correo transaccional, términos y privacidad revisados, monitoreo y copias de seguridad. La verificación de URL bloquea IP literal/locales, pero la protección SSRF completa (DNS rebinding y rangos IPv6 privados) será necesaria antes de habilitar cualquier fetch remoto. Actualmente no se hace ese fetch.
+
+## Render
+
+El archivo `render.yaml` declara servicio Node y PostgreSQL. Conecta el repositorio en Render, revisa los recursos y define `APP_ORIGIN`, `INITIAL_ADMIN_EMAIL` y una contraseña inicial fuerte. Después del primer despliegue ejecuta en el shell del servicio `npm run db:migrate` y `npm run admin:create`. Revisa el health check `/api/health`. Render puede aplicar cargos según el plan elegido.
+
+## Android
+
+Abre la carpeta `android/` desde Android Studio y configura el SDK 35. Este scaffold todavía no contiene la conexión autenticada al backend ni una URL de API configurable; no distribuir como APK funcional. Para publicar se requiere implementar sesión segura, networking HTTPS y verificación de firma/versiones, probar en dispositivo y firmar un release con una clave administrada fuera del repositorio.
+
+## Integraciones de plataformas
+
+No se incluye extracción de medios. Cada plataforma debe integrarse únicamente mediante API oficial, permiso del titular y condiciones aplicables. Mantén `platform_integrations.enabled=false` hasta terminar revisión y pruebas de una integración autorizada. El endpoint actual no puede entregar un archivo; registra una consulta y muestra que se abra el sitio original.
+
+## Comprobaciones
+
+`npm test` ejecuta tests del validador. `npm run db:migrate` necesita una base disponible; el arranque, flujos de autenticación, permisos y Android requieren instalar dependencias/configurar PostgreSQL y se deben verificar en un entorno de desarrollo antes del despliegue.
+
+### Identidad visual
+
+Se utiliza el logo principal recibido en `frontend/assets/logo-lobo.png` y en los recursos Android. Paleta de la marca: fondo azul negro `#070812`, cyan `#19DFF5`, azul `#257BF2`, verde menta `#2EF2C0`, plata `#DCE7EF` y acento ámbar `#E7A34B`.
+
