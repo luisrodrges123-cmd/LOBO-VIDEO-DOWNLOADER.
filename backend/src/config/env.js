@@ -9,6 +9,7 @@ const schema = z.object({
   APP_ORIGIN: z.string().url().default('http://localhost:3000'),
   TRUST_PROXY: z.enum(['0', '1']).default('0'),
   INITIAL_ADMIN_EMAIL: z.string().email().optional(),
+  INITIAL_ADMIN_USERNAME: z.string().regex(/^[a-zA-Z0-9_]{3,32}$/).optional(),
   INITIAL_ADMIN_PASSWORD: z.string().min(12).optional(),
   PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000')
 });

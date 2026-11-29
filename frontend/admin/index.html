@@ -1,1 +1,41 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · LOBO</title><link rel="stylesheet" href="/styles.css"></head><body><header class="top"><a class="brand" href="/"><span class="mark">L</span> LOBO · ADMIN</a><button id="logout" class="ghost">Cerrar sesión</button></header><main class="faq"><div class="eyebrow">PANEL DE CONTROL</div><h1>Administración</h1><p id="msg" aria-live="polite">Cargando…</p><div id="stats" class="steps"></div><section class="panel account"><h2>Mantenimiento</h2><label><input type="checkbox" id="maint"> Activar modo mantenimiento</label><p><input id="maintMessage" placeholder="Mensaje para usuarios" style="width:100%;padding:12px"></p><button class="primary" id="saveMaint">Guardar</button></section><section class="panel account"><h2>Usuarios</h2><input id="search" placeholder="Buscar por usuario o correo"><button id="searchBtn" class="ghost">Buscar</button><div id="users"></div></section><section class="panel account"><h2>Operaciones recientes</h2><div id="ops"></div></section></main><script src="/admin/admin.js" defer></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Administración · LOBO</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="mark">L</span> LOBO · ADMIN</a>
+    <button id="logout" class="ghost" hidden>Cerrar sesión</button>
+  </header>
+  <main class="faq">
+    <div class="eyebrow">PANEL DE CONTROL</div>
+    <h1>Administración</h1>
+    <p id="msg" aria-live="polite">Comprobando acceso…</p>
+    <p id="loginLink" hidden><a class="primary" href="/">Ir al inicio para iniciar sesión</a></p>
+    <div id="adminContent" hidden>
+      <div id="stats" class="steps"></div>
+      <section class="panel account">
+        <h2>Mantenimiento</h2>
+        <label><input type="checkbox" id="maint"> Activar modo mantenimiento</label>
+        <p><input id="maintMessage" placeholder="Mensaje para usuarios" style="width:100%;padding:12px"></p>
+        <button class="primary" id="saveMaint">Guardar</button>
+      </section>
+      <section class="panel account">
+        <h2>Usuarios</h2>
+        <input id="search" placeholder="Buscar por usuario o correo">
+        <button id="searchBtn" class="ghost">Buscar</button>
+        <div id="users"></div>
+      </section>
+      <section class="panel account">
+        <h2>Operaciones recientes</h2>
+        <div id="ops"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/admin/admin.js" defer></script>
+</body>
+</html>

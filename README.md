@@ -59,7 +59,7 @@ La web está en Render Free con Node.js (`npm install`), arranque `npm run db:mi
 - Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión con rol admin).
 - Salud de aplicación y base: `https://lobo-video-downloader.onrender.com/api/health`.
 
-La primera cuenta admin debe crearse explícitamente con `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD`, luego ejecuta `npm run admin:create` una sola vez. No hay recuperación de contraseña configurada. Las altas públicas siguen siendo cuentas normales.
+La primera cuenta admin debe crearse explícitamente con `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_USERNAME` (opcional) y `INITIAL_ADMIN_PASSWORD`, luego ejecuta `npm run admin:create` una sola vez. No hay recuperación de contraseña configurada. Las altas públicas siguen siendo cuentas normales.
 
 La plataforma actualmente valida enlaces, registra operaciones autenticadas y abre la plataforma de origen cuando no existe integración autorizada. **Todavía no descarga archivos de video** ni evade DRM o controles de acceso. La prueba en producción confirmó la migración y la respuesta `{"status":"ok","database":"connected"}`. Render Free puede tardar en despertar después de inactividad; Neon Free tiene límites de uso y no ofrece SLA.
 ## Android
