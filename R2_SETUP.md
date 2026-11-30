@@ -17,6 +17,7 @@ LOBO almacena en R2 solo archivos que el usuario sube y declara propios o autori
 - Cada cuenta dispone de 1 GiB de biblioteca Gratis o 5 GiB con Premium; el bucket reserva un máximo global configurable (8 GiB por defecto).
 - Los archivos propios privados quedan listos al terminar la subida. Los archivos que se quieren compartir se mantienen privados hasta que un administrador los previsualiza y aprueba.
 - Las descargas se firman por 2 minutos y tienen un límite de 10 diarias Gratis o 100 Premium.
-- Usuarios: `/library.html`. Moderación admin: `/admin/media.html`.
+- Catálogo de películas: `/` (también `/peliculas.html`). Admin sube títulos y sus fichas desde `/admin/movies.html`; los estrenos Premium solo se descargan con suscripción activa.
+- Biblioteca personal y archivos autorizados: `/library.html`. Moderación de publicaciones públicas de usuarios: `/admin/media.html`.
 
 Las URLs firmadas son credenciales temporales: compártelas solo con el destinatario previsto. Cloudflare explica la firma de URLs para `PUT` y `GET` en [R2 Presigned URLs](https://developers.cloudflare.com/r2/api/s3/presigned-urls/).

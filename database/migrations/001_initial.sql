@@ -28,6 +28,13 @@ CREATE TABLE IF NOT EXISTS media_downloads (
  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS media_downloads_quota_idx ON media_downloads(user_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS movies (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), asset_id uuid NOT NULL UNIQUE REFERENCES media_assets(id) ON DELETE CASCADE,
+ title varchar(140) NOT NULL, synopsis text NOT NULL DEFAULT '', genre varchar(60) NOT NULL DEFAULT 'General',
+ release_year integer, poster_url text, premium_only boolean NOT NULL DEFAULT true,
+ published boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS movies_catalog_idx ON movies(published,created_at DESC);
 CREATE TABLE IF NOT EXISTS user_roles (user_id uuid REFERENCES users(id) ON DELETE CASCADE, role text NOT NULL CHECK(role IN ('user','admin')), PRIMARY KEY(user_id,role));
 CREATE TABLE IF NOT EXISTS user_sessions (sid varchar PRIMARY KEY, sess json NOT NULL, expire timestamptz NOT NULL);
 CREATE INDEX IF NOT EXISTS user_sessions_expire_idx ON user_sessions(expire);
