@@ -14,6 +14,20 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_override_status text NOT NULL DEFAULT 'none';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_override_until timestamptz;
 CREATE TABLE IF NOT EXISTS billing_events (event_id text PRIMARY KEY, received_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS media_assets (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ object_key text NOT NULL UNIQUE, original_name text NOT NULL, mime_type text NOT NULL,
+ size_bytes bigint NOT NULL, visibility text NOT NULL DEFAULT 'private' CHECK (visibility IN ('private','public')),
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','ready','rejected')),
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS media_assets_public_idx ON media_assets(status,visibility,created_at DESC);
+CREATE INDEX IF NOT EXISTS media_assets_user_idx ON media_assets(user_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS media_downloads (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), asset_id uuid NOT NULL REFERENCES media_assets(id) ON DELETE CASCADE,
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS media_downloads_quota_idx ON media_downloads(user_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS user_roles (user_id uuid REFERENCES users(id) ON DELETE CASCADE, role text NOT NULL CHECK(role IN ('user','admin')), PRIMARY KEY(user_id,role));
 CREATE TABLE IF NOT EXISTS user_sessions (sid varchar PRIMARY KEY, sess json NOT NULL, expire timestamptz NOT NULL);
 CREATE INDEX IF NOT EXISTS user_sessions_expire_idx ON user_sessions(expire);

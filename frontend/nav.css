@@ -1,0 +1,2 @@
+.top nav>a.library-nav{display:inline-flex;align-items:center}
+@media(max-width:760px){.top nav>a.library-nav{display:inline-flex;font-size:10px;padding:9px 10px;border:1px solid #2a4458;border-radius:9px;color:#aef7f4}}
