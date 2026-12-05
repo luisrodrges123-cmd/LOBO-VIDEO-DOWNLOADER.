@@ -1,0 +1,18 @@
+body.videogo{background:radial-gradient(ellipse at 75% 4%,#102a3e 0,transparent 42%),#080b12;color:#f5f7fa}
+.videogo .top{background:#080b12dc;border-bottom:1px solid #223144;backdrop-filter:blur(14px)}
+.videogo .brand{color:#f5f7fa}.videogo .brand b{color:#00d5d8}.videogo .brand small{letter-spacing:2.4px}
+.videogo .hero{max-width:1180px;margin:0 auto;padding-top:65px;padding-bottom:55px}
+.videogo .hero h1{font-size:clamp(48px,7vw,82px);line-height:.99;letter-spacing:-.055em}
+.videogo .hero h1 span{background:linear-gradient(90deg,#00d5d8,#168bff);background-clip:text;color:transparent}
+.videogo .hero .lead{max-width:660px;color:#a7b4c4;line-height:1.8}
+.videogo .tool{border-color:#2a4053;background:linear-gradient(145deg,#121e2b,#0c141f);box-shadow:0 20px 70px #0005}
+.videogo .tool h2{color:#f5f7fa}.videogo .tool-mark{color:#00d5d8}
+.videogo .urlrow input{min-width:0}.videogo .urlrow .primary{white-space:nowrap}
+.videogo .platforms span{border-color:#26394b;color:#b7c6d6;letter-spacing:1.3px}
+.videogo .info{max-width:1180px;margin:0 auto;border-top:1px solid #223144}
+.videogo .info h2{color:#f5f7fa}.videogo .steps article{border-color:#223144;background:#0e1621}
+.videogo .steps article h3{color:#f5f7fa}.videogo .steps article p{color:#91a0b3}
+.videogo .notice{max-width:1180px;margin:28px auto;background:#0c2028;border-color:#24505a;color:#bde7e9}
+.videogo .faq{max-width:1180px;margin:35px auto 70px}.videogo .faq details{border-color:#223144}
+.videogo footer{border-color:#223144;background:#080d16;color:#91a0b3}
+@media(max-width:760px){.videogo .hero{padding-top:40px}.videogo .hero h1{font-size:48px}.videogo .urlrow{display:grid;grid-template-columns:1fr}.videogo .urlrow .primary{width:100%}.videogo .info,.videogo .notice,.videogo .faq{margin-left:18px;margin-right:18px}}

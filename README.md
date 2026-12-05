@@ -1,12 +1,12 @@
-# LOBO-VIDEO-DOWNLOADER.
+# VIDEOGO — plataforma de videos autorizados
 
-descargas vip
+Aplicación web del proyecto VIDEOGO con identidad gráfica del lobo. El catálogo LOBO CINE original se conserva en `/cine.html`.
 
-Plataforma inicial para validar y registrar consultas de enlaces multimedia con énfasis en el uso autorizado. Este repositorio no descarga videos ni evade DRM, privacidad o controles de acceso. Las integraciones vienen deshabilitadas; sin una integración oficial o autorizada, la interfaz ofrece abrir el enlace original.
+VIDEOGO valida y registra consultas de enlaces multimedia con énfasis en el uso autorizado. La portada muestra TikTok, Instagram y Facebook; se conservan compatibilidad existente con YouTube, la autenticación y la biblioteca privada de archivos propios/autorizados. Este repositorio no descarga videos desde redes sociales ni evade DRM, privacidad o controles de acceso. Las integraciones vienen deshabilitadas; sin una integración oficial o autorizada, la interfaz ofrece abrir el enlace original.
 
 ## Estado real de esta entrega
 
-Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, límites y mantenimiento; panel web responsive básico; migración SQL; estructura inicial Android Studio/Kotlin; configuración Render y pruebas unitarias del validador.
+Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, límites y mantenimiento; nueva portada responsive VIDEOGO con logo de lobo; catálogo original preservado en `/cine.html`; biblioteca de medios autorizados, migración SQL; estructura inicial Android Studio/Kotlin; configuración Render y pruebas unitarias del validador.
 
 La app Android es un esqueleto visual de Android Studio y todavía **no** implementa autenticación, consumo del API, historial ni compilación verificada. Recuperación de contraseña, envío de correo, eliminación de cuenta, permisos editoriales avanzados, borrado/retención automatizados, configuración UI de APK/integraciones y gráficos del panel siguen pendientes. La web está publicada en Render; no se publica un APK funcional. El registro público crea rol `user`; el panel `/admin/` requiere una cuenta con rol admin.
 

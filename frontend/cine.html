@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b14"><meta name="description" content="Explora el catálogo de películas autorizadas de LOBO CINE.">
+  <title>LOBO CINE · Tu cine, a tu manera</title>
+  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/cinema.css"><link rel="stylesheet" href="/nav.css">
+</head>
+<body class="cinema-body">
+  <header class="cinema-top">
+    <a class="brand" href="/" aria-label="LOBO CINE inicio"><img class="brand-logo" src="/assets/logo-lobo.png" alt=""><span>LOBO <b>CINE</b><small>PELÍCULAS AUTORIZADAS</small></span></a>
+    <nav class="cinema-nav" aria-label="Navegación principal"><a class="selected" href="#peliculas">Películas</a><a href="#generos">Géneros</a><a href="#novedades">Novedades</a><a href="#populares">Más descargadas</a><a href="/premium.html">Premium</a></nav>
+    <div class="top-tools"><label class="header-search"><span aria-hidden="true">⌕</span><input id="movieSearch" type="search" placeholder="Buscar películas…" aria-label="Buscar películas"><kbd>⌘ K</kbd></label><button id="loginOpen" class="ghost">Iniciar sesión</button><button id="registerOpen" class="primary small">Crear cuenta</button><button id="logoutOpen" class="ghost" hidden>Cerrar sesión</button></div>
+    <button id="menuToggle" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+  </header>
+  <main>
+    <section id="featured" class="cinema-hero" aria-label="Película destacada">
+      <div class="hero-backdrop" id="heroBackdrop"></div><div class="hero-scrim"></div>
+      <div class="hero-copy"><span class="cinema-kicker"><i></i> DESCUBRE TU PRÓXIMA PELÍCULA</span><h1 id="heroTitle">Tu cine,<br><span>a tu manera.</span></h1><div id="heroMeta" class="hero-meta"><span>CATÁLOGO LOBO</span><span>Contenido autorizado</span></div><p id="heroDescription">Una selección de películas autorizadas, listas para explorar desde tu cuenta.</p><div class="hero-actions"><button id="heroDownload" class="primary"><span>▶</span> Ver película</button><a href="#peliculas" class="ghost">Explorar catálogo</a></div><p id="sessionInfo" class="cinema-session"></p></div>
+      <div class="hero-rail"><div id="heroThumbs" class="hero-thumbs" aria-label="Películas destacadas"></div><div id="heroDots" class="hero-dots" aria-hidden="true"></div></div>
+      <div class="hero-bottom"><div id="genreFilters" class="genre-filters" aria-label="Filtrar por género"></div><span class="hero-count" id="catalogCount">Cargando catálogo…</span></div>
+    </section>
+    <div class="content-layout">
+      <div class="catalog-main">
+        <section class="catalog-section" id="novedades"><div class="section-heading"><div><span class="section-eyebrow">RECIÉN AGREGADAS</span><h2>Novedades del catálogo</h2></div><div class="row-controls"><a href="#peliculas" class="show-more">Ver catálogo <span>›</span></a><button class="row-arrow" data-scroll="newRow" aria-label="Desplazar novedades a la derecha">›</button></div></div><div id="newRow" class="movie-row"><p class="catalog-empty">Cargando películas…</p></div></section>
+        <section class="catalog-section" id="populares"><div class="section-heading"><div><span class="section-eyebrow">FAVORITAS DE LA COMUNIDAD</span><h2>Más descargadas</h2></div><div class="row-controls"><button class="row-arrow" data-scroll="popularRow" aria-label="Desplazar populares a la derecha">›</button></div></div><div id="popularRow" class="movie-row"><p class="catalog-empty">Cargando películas…</p></div></section>
+        <section class="catalog-section" id="peliculas"><div class="section-heading"><div><span class="section-eyebrow">ENCUENTRA ALGO PARA VER</span><h2>Explora las películas</h2><p>Busca por título, género o descripción.</p></div><span id="resultCount" class="result-count"></span></div><div id="movieGrid" class="movie-grid"><p class="catalog-empty">Cargando catálogo…</p></div></section>
+      </div>
+      <aside class="catalog-sidebar"><section class="sidebar-panel"><div class="sidebar-heading"><div><span class="section-eyebrow">LOBO CINE</span><h2>Las más descargadas</h2></div><span class="live-dot" title="Actualizado con actividad del catálogo"></span></div><div id="rankingList" class="ranking-list"><p class="sidebar-empty">Cargando…</p></div></section><section class="sidebar-premium"><span class="premium-mark">✦</span><span class="section-eyebrow">LOBO PREMIUM</span><h2>Tu siguiente gran historia.</h2><p>Descargas autorizadas, películas exclusivas y una experiencia sin límites para disfrutar.</p><a href="/premium.html" class="primary">Conocer Premium <span>→</span></a><small>$50 MXN / mes</small></section><section class="sidebar-categories" id="generos"><span class="section-eyebrow">EXPLORA</span><h2>Géneros</h2><div id="sidebarGenres" class="sidebar-genre-list"></div></section></aside>
+    </div>
+    <section class="cinema-premium"><div class="premium-icon">✦</div><div><span class="cinema-kicker">MÁS CINE. MÁS LOBO.</span><h2>Haz espacio para otra historia.</h2><p>Activa Premium por $50 MXN al mes y disfruta de películas Premium y hasta 100 descargas autorizadas al día.</p></div><a href="/premium.html" class="primary">Ver plan Premium <span>→</span></a></section>
+  </main>
+  <footer class="cinema-footer"><div class="footer-brand"><a class="brand" href="/"><img class="brand-logo" src="/assets/logo-lobo.png" alt=""><span>LOBO <b>CINE</b><small>CONTENIDO AUTORIZADO</small></span></a><p>Historias seleccionadas para disfrutar y compartir con autorización.</p></div><div class="footer-links"><div><b>Explorar</b><a href="#peliculas">Películas</a><a href="#generos">Géneros</a><a href="#populares">Más descargadas</a></div><div><b>Tu cuenta</b><a href="/library.html">Mi biblioteca</a><a href="/premium.html">Premium</a><a href="/descargas.html">Validar enlaces</a></div><div><b>Información</b><a href="/privacy.html">Privacidad</a><a href="/terms.html">Términos</a></div></div><div class="copyright">© LOBO CINE · Solo contenido con derechos o autorización.</div></footer>
+  <dialog id="authDialog"><form method="dialog" class="auth"><button class="close" aria-label="Cerrar">×</button><div class="eyebrow" id="authMode">BIENVENIDO</div><h2 id="authTitle">Inicia sesión</h2><label id="usernameLabel" hidden>Nombre de usuario<input id="username" minlength="3" maxlength="32"></label><label>Correo electrónico<input id="email" type="email" required autocomplete="email"></label><label>Contraseña<input id="password" type="password" required minlength="12" autocomplete="current-password"></label><button id="authSubmit" class="primary">Continuar</button><div id="authMessage" aria-live="polite"></div><p class="switch">¿Aún no tienes cuenta? <button type="button" id="switchAuth">Regístrate</button></p></form></dialog>
+  <script src="/cinema.js" defer></script>
+</body>
+</html>
