@@ -22,6 +22,10 @@ const schema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET_NAME: z.string().optional(),
   R2_MAX_FILE_BYTES: z.coerce.number().int().positive().default(536870912),
-  R2_GLOBAL_STORAGE_CAP_BYTES: z.coerce.number().int().positive().default(8589934592)
+  R2_GLOBAL_STORAGE_CAP_BYTES: z.coerce.number().int().positive().default(8589934592),
+  TIKTOK_CLIENT_KEY: z.string().optional(),
+  TIKTOK_CLIENT_SECRET: z.string().optional(),
+  TIKTOK_REDIRECT_URI: z.string().url().optional(),
+  TIKTOK_VIDEO_LIST_APPROVED: z.enum(['true', 'false']).default('false')
 });
 export const env = schema.parse(process.env);

@@ -93,3 +93,12 @@ El registro de proveedores no conecta una API por sí solo. La prueba de conexi�
 
 Se utiliza el logo principal recibido en `frontend/assets/logo-lobo.png` y en los recursos Android. Paleta de la marca: fondo azul negro `#070812`, cyan `#19DFF5`, azul `#257BF2`, verde menta `#2EF2C0`, plata `#DCE7EF` y acento ámbar `#E7A34B`.
 
+
+## TikTok Login Kit
+
+- Configura `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` y `TIKTOK_REDIRECT_URI` en Render. El callback debe ser exactamente `https://lobo-video-downloader.onrender.com/api/auth/tiktok/callback` y también debe registrarse en TikTok Developers.
+- `GET /api/auth/tiktok` inicia OAuth con `user.info.basic`; `video.list` se solicita solo cuando `TIKTOK_VIDEO_LIST_APPROVED=true` después de que TikTok apruebe Display API.
+- `GET /api/auth/tiktok/callback` valida state firmado y de un solo uso, intercambia el código en el servidor, obtiene el perfil básico y vincula los tokens cifrados en PostgreSQL.
+- Acceso inicial: TikTok Login Kit no entrega correo con `user.info.basic`. Por seguridad y para respetar los términos, primero crea una cuenta VIDEOGO, inicia sesión y vincula TikTok desde el perfil. Después, “Continuar con TikTok” inicia sesión con esa identidad vinculada.
+- El estado de la conexión renueva tokens próximos a expirar y guarda el refresh token rotado. “Desconectar TikTok” revoca el token con TikTok y elimina la copia local; si TikTok no confirma la revocación, el acceso local se elimina y la app muestra el aviso.
+- Los tokens usan cifrado AES-256-GCM en PostgreSQL; la clave se deriva de `SESSION_SECRET` y nunca llega al cliente. Cambiar `SESSION_SECRET` requiere volver a vincular TikTok.

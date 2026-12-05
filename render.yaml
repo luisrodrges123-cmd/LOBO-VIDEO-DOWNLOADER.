@@ -5,7 +5,7 @@ services:
     plan: free
     region: oregon
     branch: main
-    buildCommand: npm install
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run db:migrate && npm start
     initialDeployHook: npm run db:migrate && npm run admin:create
     healthCheckPath: /api/health
@@ -46,3 +46,11 @@ services:
         sync: false
       - key: R2_BUCKET_NAME
         sync: false
+      - key: TIKTOK_CLIENT_KEY
+        sync: false
+      - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: TIKTOK_REDIRECT_URI
+        value: https://lobo-video-downloader.onrender.com/api/auth/tiktok/callback
+      - key: TIKTOK_VIDEO_LIST_APPROVED
+        value: "false"

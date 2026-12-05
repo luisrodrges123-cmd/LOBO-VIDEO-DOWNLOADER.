@@ -1,4 +1,5 @@
 import express from 'express';
+import next from 'next';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import helmet from 'helmet';
@@ -109,6 +110,11 @@ app.get('/api/admin/logs',requireAuth,requireAdmin,async(_req,res,next)=>{try{co
 app.put('/api/admin/settings',requireAuth,requireAdmin,async(req,res,next)=>{try{const value=req.body;if(!value||typeof value!=='object')return res.status(400).json({error:'Configuración inválida.'});await query("INSERT INTO system_settings(key,value) VALUES('platform',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()",[value]);await audit(req,'settings_updated');res.json({ok:true});}catch(e){next(e);}});
 app.put('/api/admin/maintenance',requireAuth,requireAdmin,async(req,res,next)=>{try{const enabled=Boolean(req.body?.enabled),message=String(req.body?.message||'Servicio temporalmente en mantenimiento.').slice(0,500),value={enabled,message};await query("INSERT INTO system_settings(key,value) VALUES('maintenance',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()",[value]);await query('INSERT INTO maintenance_logs(enabled,message,actor_id) VALUES($1,$2,$3)',[enabled,message,req.session.user.id]);await audit(req,'maintenance_changed',{enabled});res.json(value);}catch(e){next(e);}});
 app.use(express.static(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend')));
+if(env.NODE_ENV!=='test'){
+  const nextApp=next({dev:env.NODE_ENV==='development',dir:path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../')});
+  await nextApp.prepare();
+  app.use(nextApp.getRequestHandler());
+}
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:'Error interno del servidor.'});});
-if(env.NODE_ENV!=='test') app.listen(env.PORT,()=>console.log(`LOBO VIDEO DOWNLOADER escuchando en ${env.PORT}`));
+if(env.NODE_ENV!=='test') app.listen(env.PORT,()=>console.log(`VIDEOGO escuchando en ${env.PORT}`));
 export default app;
