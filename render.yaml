@@ -7,7 +7,7 @@ services:
     branch: main
     buildCommand: npm install
     startCommand: npm run db:migrate && npm start
-    initialDeployHook: npm run admin:create
+    initialDeployHook: npm run db:migrate && npm run admin:create
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -27,6 +27,10 @@ services:
       - key: INITIAL_ADMIN_USERNAME
         sync: false
       - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false

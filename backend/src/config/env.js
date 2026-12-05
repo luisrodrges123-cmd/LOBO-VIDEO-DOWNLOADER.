@@ -12,6 +12,8 @@ const schema = z.object({
   INITIAL_ADMIN_USERNAME: z.string().regex(/^[a-zA-Z0-9_]{3,32}$/).optional(),
   INITIAL_ADMIN_PASSWORD: z.string().min(12).optional(),
   PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000'),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_PRICE_ID: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),

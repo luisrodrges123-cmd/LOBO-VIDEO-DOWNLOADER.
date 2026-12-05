@@ -1,0 +1,2 @@
+const output=document.querySelector('#result'),token=new URLSearchParams(location.search).get('token');
+if(!token){output.textContent='Falta el token de verificación.';}else{fetch('/api/auth/verify-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}).then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error||'No se pudo verificar.');output.textContent=data.message;}).catch(error=>{output.textContent=error.message;});}

@@ -6,7 +6,7 @@ VIDEOGO valida y registra consultas de enlaces multimedia con énfasis en el uso
 
 ## Estado real de esta entrega
 
-Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, límites y mantenimiento; nueva portada responsive VIDEOGO con logo de lobo; catálogo original preservado en `/cine.html`; biblioteca de medios autorizados, migración SQL; estructura inicial Android Studio/Kotlin; configuración Render y pruebas unitarias del validador.
+Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, roles y permisos; administración de proveedores con referencias a variables de entorno; 2FA TOTP obligatoria para entrar al panel; nueva portada responsive VIDEOGO con logo de lobo; catálogo original preservado en `/cine.html`; biblioteca de medios autorizados, migraciones SQL; estructura inicial Android Studio/Kotlin y configuración Render.
 
 La app Android es un esqueleto visual de Android Studio y todavía **no** implementa autenticación, consumo del API, historial ni compilación verificada. Recuperación de contraseña, envío de correo, eliminación de cuenta, permisos editoriales avanzados, borrado/retención automatizados, configuración UI de APK/integraciones y gráficos del panel siguen pendientes. La web está publicada en Render; no se publica un APK funcional. El registro público crea rol `user`; el panel `/admin/` requiere una cuenta con rol admin.
 
@@ -35,15 +35,15 @@ La app Android es un esqueleto visual de Android Studio y todavía **no** implem
 
 ## API disponible
 
-- Auth: `POST /api/auth/register`, `/login`, `/logout`; `GET /api/auth/me`.
-- Usuario: `GET/PUT /api/user/profile`, `GET /api/user/history`, `/statistics`.
+- Auth: registro, inicio de sesión, `POST /api/auth/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password` y `/login/2fa`; `GET /api/auth/me`.
+- Usuario: perfil, cambio de contraseña, cierre de otras sesiones, solicitud de baja, historial selectivo, notificaciones y preferencias.
 - Enlaces: `POST /api/download/validate`, `/process`; `GET /api/download/history`, `/status/:id`.
-- Admin: `GET /api/admin/dashboard`, `/users`, `/downloads`, `/logs`; `PUT /api/admin/users/:id`; `POST /api/admin/users/:id/block|unblock`.
+- Admin: dashboard, usuarios, asignación de roles, permisos, proveedores, reportes, auditoría y configuración 2FA; todos los cambios sensibles se verifican en el servidor.
 - Configuración: `GET /api/settings`, `PUT /api/admin/settings`, `GET /api/maintenance`, `PUT /api/admin/maintenance`.
 - App: `GET /api/app/version`, `/api/app/update?versionCode=1`.
 - Salud: `GET /api/health`.
 
-La recuperación de contraseña no está habilitada hasta configurar un proveedor de correo y un flujo de tokens verificado. Las URL de enlaces se guardan en el historial; define y comunica una política de retención apropiada antes de producción.
+Verificación de correo y recuperación requieren `RESEND_API_KEY` y `EMAIL_FROM` configurados para Resend. Si el correo no está configurado, la aplicación informa que esos flujos no están disponibles y permite el registro sin verificación; no se envían correos simulados. Las URL de enlaces se guardan en el historial; define y comunica una política de retención apropiada antes de producción.
 
 ## Seguridad y producción
 
@@ -59,7 +59,7 @@ La web está en Render Free con Node.js (`npm install`), arranque `npm run db:mi
 - Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión con rol admin).
 - Salud de aplicación y base: `https://lobo-video-downloader.onrender.com/api/health`.
 
-La primera cuenta admin debe crearse explícitamente con `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_USERNAME` (opcional) y `INITIAL_ADMIN_PASSWORD`, luego ejecuta `npm run admin:create` una sola vez. No hay recuperación de contraseña configurada. Las altas públicas siguen siendo cuentas normales.
+La primera cuenta superadministradora debe crearse explícitamente con `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_USERNAME` (opcional) y `INITIAL_ADMIN_PASSWORD`, luego ejecuta `npm run admin:create` después de `npm run db:migrate`. Ese comando asigna los roles `admin` y `superadmin`; no guardes la contraseña en Git. Al iniciar sesión por primera vez, abre `/admin/security.html` y configura una aplicación TOTP. El panel normal requiere 2FA activa.
 
 La plataforma actualmente valida enlaces, registra operaciones autenticadas y abre la plataforma de origen cuando no existe integración autorizada. **Todavía no descarga archivos de video** ni evade DRM o controles de acceso. La prueba en producción confirmó la migración y la respuesta `{"status":"ok","database":"connected"}`. Render Free puede tardar en despertar después de inactividad; Neon Free tiene límites de uso y no ofrece SLA.
 
@@ -77,6 +77,17 @@ No se incluye extracción de medios. Cada plataforma debe integrarse únicamente
 ## Comprobaciones
 
 `npm test` ejecuta tests del validador. `npm run db:migrate` necesita una base disponible; el arranque, flujos de autenticación, permisos y Android requieren instalar dependencias/configurar PostgreSQL y se deben verificar en un entorno de desarrollo antes del despliegue.
+
+### Rutas administrativas
+
+- Panel general: `/admin/`.
+- Usuarios: `/admin/users.html`.
+- Roles y permisos: `/admin/roles.html` (solo superadministrador puede cambiar roles y permisos).
+- Proveedores: `/admin/providers.html` (los secretos se referencian por nombre de variable; las claves nunca aparecen en el navegador).
+- Seguridad y 2FA: `/admin/security.html`.
+- Reportes de moderación: `/moderator.html` (requiere permiso `reports.read`).
+
+El registro de proveedores no conecta una API por sí solo. La prueba de conexión devuelve claramente que falta un adaptador; activar descargas desde TikTok, Instagram o Facebook requiere implementar y revisar cada integración autorizada. Los proveedores registrados permanecen desactivados.
 
 ### Identidad visual
 
