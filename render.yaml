@@ -54,3 +54,5 @@ services:
         value: https://lobo-video-downloader.onrender.com/api/auth/tiktok/callback
       - key: TIKTOK_VIDEO_LIST_APPROVED
         value: "false"
+      - key: INTERAPI_API_KEY
+        sync: false

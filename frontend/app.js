@@ -1,21 +1,163 @@
-const $=s=>document.querySelector(s);const dialog=$('#authDialog');let mode='login';let currentUser=null;
-async function api(path,opts={}){const res=await fetch(`/api${path}`,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});if(res.status===204)return null;const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||'No se pudo completar la solicitud.');return data}
-function showResult(msg,type=''){const box=$('#result');box.textContent=msg;box.className=`result ${type}`}
-$('#processBtn').onclick=async()=>{const url=$('#urlInput').value.trim();showResult('Validando enlace…');try{const result=await api('/download/validate',{method:'POST',body:JSON.stringify({url})});if(!currentUser){const platform={tiktok:'TikTok',instagram:'Instagram',facebook:'Facebook',youtube:'YouTube'}[result.platform]||result.platform;showResult(`Enlace válido de ${platform}. Puedes validar enlaces sin cuenta; las integraciones para consultar o descargar contenido externo no están configuradas.`, 'success');return}const processed=await api('/download/process',{method:'POST',body:JSON.stringify({url})});showResult(`${processed.job.detail} Consultas restantes hoy: ${processed.remaining}.`,'success');if(processed.openUrl){const a=document.createElement('a');a.href=processed.openUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir plataforma original';$('#result').append(' ',a)}loadQuota()}catch(e){showResult(e.message,'error')}};
-function setMode(m){mode=m;$('#authTitle').textContent=m==='login'?'Inicia sesión':'Crear cuenta';$('#authMode').textContent=m==='login'?'BIENVENIDO':'ÚNETE A VIDEOGO';$('#fullNameLabel').hidden=m==='login';$('#fullName').required=m==='register';$('#usernameLabel').hidden=m==='login';$('#username').required=m==='register';$('#termsLabel').hidden=m==='login';$('#termsAccepted').required=m==='register';$('#forgotPassword').hidden=m==='register';$('#tiktokLogin').hidden=m==='register';$('#password').autocomplete=m==='login'?'current-password':'new-password';$('#switchAuth').textContent=m==='login'?'Regístrate':'Inicia sesión';$('.switch').firstChild.textContent=m==='login'?'¿Aún no tienes cuenta? ':'¿Ya tienes cuenta? ';$('#authMessage').textContent=''}
-$('#loginOpen').onclick=()=>{setMode('login');dialog.showModal()};$('#registerOpen').onclick=()=>{setMode('register');dialog.showModal()};$('#switchAuth').onclick=()=>setMode(mode==='login'?'register':'login');$('.close').onclick=()=>dialog.close();
-$('#authSubmit').onclick=async e=>{e.preventDefault();if(!$('#email').reportValidity()||!$('#password').reportValidity()||(mode==='register'&&(!$('#fullName').reportValidity()||!$('#username').reportValidity()||!$('#termsAccepted').reportValidity())))return;try{const body={email:$('#email').value,password:$('#password').value};if(mode==='register')Object.assign(body,{username:$('#username').value,fullName:$('#fullName').value,termsAccepted:$('#termsAccepted').checked});let r=await api(`/auth/${mode==='login'?'login':'register'}`,{method:'POST',body:JSON.stringify(body)});if(r.verificationRequired){$('#authMessage').textContent=r.message;return}if(r.twoFactorRequired){const code=prompt(r.message);if(!code)return;r=await api('/auth/login/2fa',{method:'POST',body:JSON.stringify({code})})}currentUser=r.user;dialog.close();if(mode==='login'&&currentUser.roles?.some(role=>['admin','superadmin'].includes(role))){location.href='/admin/';return}if(mode==='login'&&currentUser.roles?.includes('moderator')){location.href='/moderator.html';return}renderAccount()}catch(err){$('#authMessage').textContent=err.message}};
-$('#forgotPassword').onclick=async()=>{const email=$('#email').value.trim();if(!email){$('#authMessage').textContent='Escribe tu correo y vuelve a intentarlo.';return}try{const result=await api('/auth/forgot-password',{method:'POST',body:JSON.stringify({email})});$('#authMessage').textContent=result.message}catch(error){$('#authMessage').textContent=error.message}};
-function renderAccount(){if(!currentUser)return;$('#accountPanel').hidden=false;$('#welcomeName').textContent=currentUser.username;$('#welcome').textContent=`Cuenta ${currentUser.status==='active'?'activa':'inactiva'}`;$('#avatar').textContent=(currentUser.username||'L').slice(0,1).toUpperCase();$('#loginOpen').textContent=currentUser.username;$('#registerOpen').hidden=true;loadQuota();loadAccountProfile();loadTikTokStatus()}
-async function loadQuota(){try{const stats=await api('/user/statistics');const used=Math.max(0,stats.today);const limit=stats.dailyLimit;$('#planLabel').textContent=stats.plan==='premium'?'Premium':'Gratis';$('#quotaText').textContent=`${used} de ${limit}`;$('#quotaBar').style.width=`${limit?Math.min(100,used/limit*100):100}%`;$('#quotaHint').textContent=stats.remaining?`Te quedan ${stats.remaining} consultas para hoy.`:'Llegaste al límite de hoy.'}catch{}}
-$('#logoutBtn').onclick=async()=>{await api('/auth/logout',{method:'POST'});currentUser=null;$('#accountPanel').hidden=true;$('#registerOpen').hidden=false;$('#loginOpen').textContent='Iniciar sesión'};
-async function loadTikTokStatus(){if(!currentUser)return;try{const status=await api('/auth/tiktok/status');if(status.connected){$('#tiktokStatus').textContent=status.needsReconnect?`Conectada como ${status.displayName}. Vuelve a autorizar el acceso.`:`Conectada como ${status.displayName}.`;$('#tiktokConnect').textContent=status.needsReconnect?'Reconectar TikTok':'Conectar TikTok';$('#tiktokConnect').hidden=!status.needsReconnect;$('#tiktokDisconnect').hidden=false}else{$('#tiktokStatus').textContent='Sin cuenta de TikTok conectada.';$('#tiktokConnect').textContent='Conectar TikTok';$('#tiktokConnect').hidden=false;$('#tiktokDisconnect').hidden=true}}catch{$('#tiktokStatus').textContent='No se pudo consultar la conexión de TikTok.'}}
-$('#tiktokDisconnect').onclick=async()=>{const button=$('#tiktokDisconnect');button.disabled=true;try{const result=await api('/auth/tiktok/disconnect',{method:'POST'});$('#accountMessage').textContent=result.message;await loadTikTokStatus()}catch(e){$('#accountMessage').textContent=e.message}finally{button.disabled=false}};
-$('#historyBtn').onclick=async()=>{const history=$('#history');try{const r=await api('/user/history');history.replaceChildren();if(!r.items.length){history.textContent='Aún no hay operaciones registradas.';return}r.items.forEach(item=>{const row=document.createElement('div'),detail=document.createElement('span'),remove=document.createElement('button');row.className='history-row';detail.textContent=`${new Date(item.created_at).toLocaleString()} · ${item.platform} · ${item.status} · ${item.detail}`;remove.type='button';remove.textContent='Eliminar';remove.onclick=async()=>{try{await api(`/user/history/${item.id}`,{method:'DELETE'});row.remove()}catch(e){$('#accountMessage').textContent=e.message}};row.append(detail,remove);history.append(row)})}catch(e){history.textContent=e.message}};
-$('#profileForm').onsubmit=async event=>{event.preventDefault();try{const result=await api('/user/profile',{method:'PUT',body:JSON.stringify({fullName:$('#profileFullName').value,username:$('#profileUsername').value})});currentUser=result.user;$('#welcomeName').textContent=currentUser.username;$('#accountMessage').textContent='Perfil actualizado.'}catch(e){$('#accountMessage').textContent=e.message}};
-$('#passwordForm').onsubmit=async event=>{event.preventDefault();try{const result=await api('/user/password',{method:'PUT',body:JSON.stringify({currentPassword:$('#currentPassword').value,newPassword:$('#newPassword').value})});$('#accountMessage').textContent=result.message;$('#passwordForm').reset()}catch(e){$('#accountMessage').textContent=e.message}};
-$('#closeOtherSessions').onclick=async()=>{try{const result=await api('/user/sessions/revoke-others',{method:'POST'});$('#accountMessage').textContent=`Se cerraron ${result.closed} sesiones.`}catch(e){$('#accountMessage').textContent=e.message}};
-$('#saveNotifications').onclick=async()=>{try{await api('/user/notification-preferences',{method:'PUT',body:JSON.stringify({securityEmails:$('#securityEmails').checked,productEmails:$('#productEmails').checked})});$('#accountMessage').textContent='Preferencias guardadas.'}catch(e){$('#accountMessage').textContent=e.message}};
-$('#deleteAccount').onclick=async()=>{if(!confirm('Solicitarás la eliminación de tu cuenta. Tendrás que confirmar tu contraseña.'))return;const password=prompt('Escribe tu contraseña actual para confirmar:');if(!password)return;try{const result=await api('/user/account',{method:'DELETE',body:JSON.stringify({password})});alert(result.message);location.href='/'}catch(e){$('#accountMessage').textContent=e.message}};
-async function loadAccountProfile(){if(!currentUser)return;$('#profileFullName').value=currentUser.full_name||'';$('#profileUsername').value=currentUser.username||'';try{const preferences=await api('/user/notification-preferences');$('#securityEmails').checked=preferences.security_emails;$('#productEmails').checked=preferences.product_emails}catch{}}
-const tiktokFlow=new URLSearchParams(location.search).get('tiktok');const tiktokErrorMessages={'not-configured':'El acceso con TikTok todavía no está configurado.','sign-in-to-link':'Inicia sesión antes de conectar TikTok.','state-error':'No se pudo validar la solicitud. Intenta de nuevo.','denied':'No autorizaste el acceso de TikTok.','authorization-error':'TikTok no pudo completar la autorización. Intenta de nuevo.','session-expired':'Tu sesión venció; inicia sesión otra vez y conecta TikTok.','already-linked':'Esa cuenta de TikTok ya está vinculada a otra cuenta VIDEOGO.','not-linked':'Primero inicia sesión o crea tu cuenta VIDEOGO y después conecta TikTok desde tu perfil.','account-unavailable':'La cuenta VIDEOGO vinculada no está disponible.','session-error':'No se pudo iniciar la sesión. Intenta de nuevo.'};if(tiktokFlow&&tiktokFlow!=='signed-in'&&tiktokFlow!=='connected'&&tiktokFlow!=='admin-2fa'){setMode('login');dialog.showModal();$('#authMessage').textContent=tiktokErrorMessages[tiktokFlow]||'No se pudo completar el acceso con TikTok.'}api('/auth/me').then(r=>{currentUser=r.user;if(currentUser?.roles?.some(role=>['admin','superadmin'].includes(role)))location.href='/admin/';else if(currentUser?.roles?.includes('moderator'))location.href='/moderator.html';else if(currentUser){renderAccount();if(tiktokFlow==='connected')$('#accountMessage').textContent='La cuenta de TikTok se conectó correctamente.'}}).catch(()=>{});if(tiktokFlow==='admin-2fa'){setMode('login');dialog.showModal();const code=prompt('Verifica tu cuenta administradora con el código de tu aplicación de autenticación:');if(code)api('/auth/login/2fa',{method:'POST',body:JSON.stringify({code})}).then(r=>{currentUser=r.user;dialog.close();if(currentUser.roles?.some(role=>['admin','superadmin'].includes(role)))location.href='/admin/';else if(currentUser.roles?.includes('moderator'))location.href='/moderator.html';else renderAccount()}).catch(e=>$('#authMessage').textContent=e.message);else $('#authMessage').textContent='Necesitas completar la verificación de dos pasos para acceder.'}
+const $ = selector => document.querySelector(selector);
+let mode = 'login';
+let currentUser = null;
+const dialog = $('#authDialog');
+
+async function api(path, options = {}) {
+  const response = await fetch(`/api${path}`, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  });
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'No se pudo completar la solicitud.');
+  return data;
+}
+
+function showResult(message, type = '') {
+  const box = $('#result');
+  box.replaceChildren(document.createTextNode(message));
+  box.className = `result ${type}`;
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  $('#authTitle').textContent = mode === 'login' ? 'Inicia sesión' : 'Crear cuenta';
+  $('#authMode').textContent = mode === 'login' ? 'BIENVENIDO' : 'ÚNETE A VIDEOGO';
+  $('#fullNameLabel').hidden = mode === 'login';
+  $('#fullName').required = mode === 'register';
+  $('#usernameLabel').hidden = mode === 'login';
+  $('#username').required = mode === 'register';
+  $('#termsLabel').hidden = mode === 'login';
+  $('#termsAccepted').required = mode === 'register';
+  $('#forgotPassword').hidden = mode === 'register';
+  $('#tiktokLogin').hidden = mode === 'register';
+  $('#password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  $('#switchAuth').textContent = mode === 'login' ? 'Regístrate' : 'Inicia sesión';
+  $('.switch').firstChild.textContent = mode === 'login' ? '¿Aún no tienes cuenta? ' : '¿Ya tienes cuenta? ';
+  $('#authMessage').textContent = '';
+}
+
+$('#processBtn').onclick = async () => {
+  const url = $('#urlInput').value.trim();
+  showResult('Revisando el enlace…');
+  try {
+    const checked = await api('/download/validate', { method: 'POST', body: JSON.stringify({ url }) });
+    if (!currentUser) {
+      const platform = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' }[checked.platform] || checked.platform;
+      showResult(`Enlace válido de ${platform}. Inicia sesión para solicitar opciones de descarga.`, 'success');
+      return;
+    }
+    if (!$('#rightsConfirm').checked) {
+      showResult('Confirma que eres dueño del video o tienes permiso para descargarlo.', 'error');
+      return;
+    }
+    const processed = await api('/download/process', {
+      method: 'POST',
+      body: JSON.stringify({ url, rightsConfirmed: true }),
+    });
+    showResult(`${processed.job.detail} Esta consulta consumió ${processed.requestCost} créditos del proveedor. Te quedan ${processed.remaining} consultas hoy.`, 'success');
+    for (const item of processed.downloads || []) {
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'video-download-link';
+      link.textContent = `Descargar video · ${item.quality}`;
+      $('#result').append(document.createElement('br'), link);
+    }
+    if (processed.openUrl) {
+      const original = document.createElement('a');
+      original.href = processed.openUrl;
+      original.target = '_blank';
+      original.rel = 'noopener noreferrer';
+      original.textContent = 'Abrir video original';
+      $('#result').append(document.createElement('br'), original);
+    }
+  } catch (error) {
+    showResult(error.message, 'error');
+  }
+};
+
+$('#loginOpen').onclick = () => { setMode('login'); dialog.showModal(); };
+$('#registerOpen').onclick = () => { setMode('register'); dialog.showModal(); };
+$('#switchAuth').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
+$('.close').onclick = () => dialog.close();
+
+$('#authSubmit').onclick = async event => {
+  event.preventDefault();
+  if (!$('#email').reportValidity() || !$('#password').reportValidity() || (mode === 'register' && (!$('#fullName').reportValidity() || !$('#username').reportValidity() || !$('#termsAccepted').reportValidity()))) return;
+  try {
+    const body = { email: $('#email').value, password: $('#password').value };
+    if (mode === 'register') Object.assign(body, { username: $('#username').value, fullName: $('#fullName').value, termsAccepted: $('#termsAccepted').checked });
+    let result = await api(`/auth/${mode === 'login' ? 'login' : 'register'}`, { method: 'POST', body: JSON.stringify(body) });
+    if (result.verificationRequired) { $('#authMessage').textContent = result.message; return; }
+    if (result.twoFactorRequired) {
+      const code = prompt(result.message);
+      if (!code) return;
+      result = await api('/auth/login/2fa', { method: 'POST', body: JSON.stringify({ code }) });
+    }
+    currentUser = result.user;
+    dialog.close();
+    if (currentUser.roles?.some(role => ['admin', 'superadmin'].includes(role))) { location.href = '/admin/'; return; }
+    if (currentUser.roles?.includes('moderator')) { location.href = '/moderator.html'; return; }
+    location.href = '/perfil.html';
+  } catch (error) {
+    $('#authMessage').textContent = error.message;
+  }
+};
+
+$('#forgotPassword').onclick = async () => {
+  const email = $('#email').value.trim();
+  if (!email) { $('#authMessage').textContent = 'Escribe tu correo y vuelve a intentarlo.'; return; }
+  try {
+    const result = await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+    $('#authMessage').textContent = result.message;
+  } catch (error) {
+    $('#authMessage').textContent = error.message;
+  }
+};
+
+const tiktokFlow = new URLSearchParams(location.search).get('tiktok');
+const tiktokErrors = {
+  'not-configured': 'El acceso con TikTok todavía no está configurado.',
+  'sign-in-to-link': 'Inicia sesión antes de conectar TikTok.',
+  'state-error': 'No se pudo validar la solicitud. Intenta de nuevo.',
+  denied: 'No autorizaste el acceso de TikTok.',
+  'authorization-error': 'TikTok no pudo completar la autorización. Intenta de nuevo.',
+  'session-expired': 'Tu sesión venció; inicia sesión y vuelve a conectar TikTok.',
+  'already-linked': 'Esa cuenta de TikTok ya está vinculada a otra cuenta VIDEOGO.',
+  'not-linked': 'Inicia sesión en VIDEOGO y conecta TikTok desde Mi perfil antes de continuar.',
+  'account-unavailable': 'La cuenta VIDEOGO vinculada no está disponible.',
+  'session-error': 'No se pudo iniciar la sesión. Intenta de nuevo.',
+};
+if (tiktokFlow && !['signed-in', 'connected', 'admin-2fa'].includes(tiktokFlow)) {
+  setMode('login');
+  dialog.showModal();
+  $('#authMessage').textContent = tiktokErrors[tiktokFlow] || 'No se pudo completar el acceso con TikTok.';
+}
+if (tiktokFlow === 'connected') showResult('La cuenta de TikTok se conectó correctamente. Ve a Mi perfil para revisar la conexión.', 'success');
+if (new URLSearchParams(location.search).get('login') === '1') { setMode('login'); dialog.showModal(); }
+
+api('/auth/me').then(({ user }) => {
+  currentUser = user;
+  if (!user) return;
+  if (user.roles?.some(role => ['admin', 'superadmin'].includes(role))) { location.href = '/admin/'; return; }
+  if (user.roles?.includes('moderator')) { location.href = '/moderator.html'; return; }
+  $('#profileLink').hidden = false;
+  $('#loginOpen').hidden = true;
+  $('#registerOpen').hidden = true;
+  $('#profileLink').textContent = `Mi perfil · ${user.username}`;
+}).catch(() => {});
+
+if (tiktokFlow === 'admin-2fa') {
+  setMode('login');
+  dialog.showModal();
+  const code = prompt('Verifica tu cuenta administradora con el código de tu aplicación de autenticación:');
+  if (code) api('/auth/login/2fa', { method: 'POST', body: JSON.stringify({ code }) }).then(({ user }) => {
+    if (user.roles?.some(role => ['admin', 'superadmin'].includes(role))) location.href = '/admin/';
+    else $('#authMessage').textContent = 'La cuenta no tiene permisos de administración.';
+  }).catch(error => { $('#authMessage').textContent = error.message; });
+  else $('#authMessage').textContent = 'Necesitas completar la verificación de dos pasos para acceder.';
+}

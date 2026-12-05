@@ -1,12 +1,12 @@
 # VIDEOGO — plataforma de videos autorizados
 
-Aplicación web del proyecto VIDEOGO con identidad gráfica del lobo. El catálogo LOBO CINE original se conserva en `/cine.html`.
+Aplicación web VIDEOGO para obtener opciones de descarga de videos autorizados desde TikTok, YouTube e Instagram, con cuentas de usuario y panel de administración.
 
-VIDEOGO valida y registra consultas de enlaces multimedia con énfasis en el uso autorizado. La portada muestra TikTok, Instagram y Facebook; se conservan compatibilidad existente con YouTube, la autenticación y la biblioteca privada de archivos propios/autorizados. Este repositorio no descarga videos desde redes sociales ni evade DRM, privacidad o controles de acceso. Las integraciones vienen deshabilitadas; sin una integración oficial o autorizada, la interfaz ofrece abrir el enlace original.
+VIDEOGO llama a InterAPI desde el servidor. La clave no se envía al navegador y cada solicitud exige que el usuario confirme que el video es suyo o tiene permiso para guardarlo. InterAPI es independiente y no está afiliado a TikTok, YouTube ni Instagram.
 
 ## Estado real de esta entrega
 
-Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, roles y permisos; administración de proveedores con referencias a variables de entorno; 2FA TOTP obligatoria para entrar al panel; nueva portada responsive VIDEOGO con logo de lobo; catálogo original preservado en `/cine.html`; biblioteca de medios autorizados, migraciones SQL; estructura inicial Android Studio/Kotlin y configuración Render.
+Incluye backend REST con PostgreSQL, sesiones en cookie HttpOnly, registro/inicio/cierre de sesión, perfil, historial, estadísticas y límites diarios; validación de URLs con rechazo de hosts locales; control administrativo de cuentas, roles, proveedores y permisos; 2FA TOTP obligatoria para entrar al panel; portada responsive VIDEOGO y migraciones SQL. La navegación pública se limita a la plataforma de video y al acceso de administrador.
 
 La app Android es un esqueleto visual de Android Studio y todavía **no** implementa autenticación, consumo del API, historial ni compilación verificada. Recuperación de contraseña, envío de correo, eliminación de cuenta, permisos editoriales avanzados, borrado/retención automatizados, configuración UI de APK/integraciones y gráficos del panel siguen pendientes. La web está publicada en Render; no se publica un APK funcional. El registro público crea rol `user`; el panel `/admin/` requiere una cuenta con rol admin.
 
@@ -53,7 +53,7 @@ Antes de producción: configura dominio HTTPS, `APP_ORIGIN`, `PUBLIC_BASE_URL`, 
 
 ## Despliegue y páginas
 
-La web está en Render Free con Node.js (`npm install`), arranque `npm run db:migrate && npm start`, health check `/api/health` y Neon PostgreSQL. La conexión y `SESSION_SECRET` están guardados como secretos de entorno de Render; no los guardes en Git. El servicio funciona en `https://lobo-video-downloader.onrender.com`.
+La web está en Render Free con Node.js (`npm install --include=dev && npm run build`), arranque `npm run db:migrate && npm start`, health check `/api/health` y Neon PostgreSQL. Las claves se guardan como secretos de entorno de Render; no las guardes en Git. El servicio funciona en `https://lobo-video-downloader.onrender.com`.
 
 - Usuarios: `https://lobo-video-downloader.onrender.com/` (registro e inicio de sesión en la misma página).
 - Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión con rol admin).
@@ -61,18 +61,21 @@ La web está en Render Free con Node.js (`npm install`), arranque `npm run db:mi
 
 La primera cuenta superadministradora debe crearse explícitamente con `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_USERNAME` (opcional) y `INITIAL_ADMIN_PASSWORD`, luego ejecuta `npm run admin:create` después de `npm run db:migrate`. Ese comando asigna los roles `admin` y `superadmin`; no guardes la contraseña en Git. Al iniciar sesión por primera vez, abre `/admin/security.html` y configura una aplicación TOTP. El panel normal requiere 2FA activa.
 
-La plataforma actualmente valida enlaces, registra operaciones autenticadas y abre la plataforma de origen cuando no existe integración autorizada. **Todavía no descarga archivos de video** ni evade DRM o controles de acceso. La prueba en producción confirmó la migración y la respuesta `{"status":"ok","database":"connected"}`. Render Free puede tardar en despertar después de inactividad; Neon Free tiene límites de uso y no ofrece SLA.
+La integración de InterAPI queda desactivada hasta que se configure `INTERAPI_API_KEY` como variable secreta en Render. El costo publicado por respuesta exitosa es 6 créditos para TikTok, 6 para Instagram y 15 para YouTube; InterAPI indica 1,000 créditos de bienvenida, después se compran paquetes. [Documentación de TikTok](https://interapi.dev/en/docs/tiktok/), [Instagram](https://interapi.dev/en/docs/instagram/), [YouTube](https://interapi.dev/en/docs/youtube/) y [precios](https://interapi.dev/en/pricing/). No se incluyó ninguna clave en este repositorio. Render Free puede tardar en despertar después de inactividad; Neon Free tiene límites de uso y no ofrece SLA.
 
 Cada cuenta tiene un máximo de 10 consultas registradas al día; el servidor aplica el límite de forma atómica y el administrador puede bajar el límite por cuenta. Las consultas no equivalen a descargas de archivo.
 
-Para descargar archivos propios o autorizados sin transcodificación, Cloudflare R2 es la opción más cercana a gratis: incluye 10 GB-mes, 1 millón de operaciones de escritura y 10 millones de lectura por mes; la transferencia de salida es gratis. Guarda solo archivos que el usuario suba o tenga permiso de almacenar y entrega URLs presignadas de corta duración. El uso que exceda el nivel gratuito se cobra. Consulta [precios de R2](https://developers.cloudflare.com/r2/pricing/) y [URLs presignadas](https://developers.cloudflare.com/r2/api/s3/presigned-urls/). Si necesitas convertir/transcodificar y reproducir video adaptativo, Cloudflare Stream ofrece esa API, pero es de pago: minutos almacenados desde $5/mes por cada 1,000 minutos y entrega desde $1 por cada 1,000 minutos. No existe un proveedor oficial que extraiga de forma general videos públicos de YouTube/TikTok/Instagram; TikTok Data Portability exporta datos de la cuenta que autorizó la solicitud.
 ## Android
 
 Abre la carpeta `android/` desde Android Studio y configura el SDK 35. Este scaffold todavía no contiene la conexión autenticada al backend ni una URL de API configurable; no distribuir como APK funcional. Para publicar se requiere implementar sesión segura, networking HTTPS y verificación de firma/versiones, probar en dispositivo y firmar un release con una clave administrada fuera del repositorio.
 
-## Integraciones de plataformas
+## Proveedor de video
 
-No se incluye extracción de medios. Cada plataforma debe integrarse únicamente mediante API oficial, permiso del titular y condiciones aplicables. Mantén `platform_integrations.enabled=false` hasta terminar revisión y pruebas de una integración autorizada. El endpoint actual no puede entregar un archivo; registra una consulta y muestra que se abra el sitio original.
+- Render: agrega `INTERAPI_API_KEY` con una clave recién generada. La clave compartida en el chat debe revocarse y reemplazarse.
+- El backend usa el header `X-API-Key`, y devuelve enlaces HTTPS de video sin exponer la clave.
+- Los enlaces solo deben solicitarse para videos propios o autorizados. Las respuestas exitosas usan créditos del proveedor según la plataforma.
+- Usuario: `https://lobo-video-downloader.onrender.com/`. Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión y 2FA).
+- Las contraseñas de usuario/admin no se guardan en el repositorio. La cuenta inicial se crea con `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD` en Render.
 
 ## Comprobaciones
 
@@ -87,7 +90,7 @@ No se incluye extracción de medios. Cada plataforma debe integrarse únicamente
 - Seguridad y 2FA: `/admin/security.html`.
 - Reportes de moderación: `/moderator.html` (requiere permiso `reports.read`).
 
-El registro de proveedores no conecta una API por sí solo. La prueba de conexión devuelve claramente que falta un adaptador; activar descargas desde TikTok, Instagram o Facebook requiere implementar y revisar cada integración autorizada. Los proveedores registrados permanecen desactivados.
+La integración de InterAPI se configura con `INTERAPI_API_KEY` en Render; el panel de proveedores no muestra ni guarda el valor de esa clave.
 
 ### Identidad visual
 

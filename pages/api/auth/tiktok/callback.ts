@@ -47,7 +47,7 @@ export default async function handler(req: RequestWithSession, res: NextApiRespo
     if (intent === 'link') {
       const userId = req.session!.user!.id;
       const existing = await pool.query('SELECT user_id,open_id FROM tiktok_accounts WHERE open_id=$1 OR user_id=$2', [profile.openId, userId]);
-      if (existing.rows.some(row => row.user_id !== userId || row.open_id !== profile.openId)) return redirect(res, 'already-linked');
+      if (existing.rows.some((row: { user_id: string; open_id: string }) => row.user_id !== userId || row.open_id !== profile.openId)) return redirect(res, 'already-linked');
       await saveTikTokAccount(userId, profile, token);
       return redirect(res, 'connected');
     }
