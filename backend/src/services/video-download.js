@@ -67,7 +67,6 @@ export async function streamVideoDownload(req, res, ticket) {
   res.on('close', () => { if (!res.writableEnded) controller.abort(); });
   const proxyUrl = new URL(ticket.platform === 'youtube' ? '/api/v1/youtube/file' : '/api/v1/media/file', 'https://api.interapi.dev');
   proxyUrl.searchParams.set('url', ticket.sourceUrl);
-  proxyUrl.searchParams.set('api', env.INTERAPI_API_KEY || '');
   if (ticket.platform === 'youtube') {
     proxyUrl.searchParams.set('kind', 'video');
     proxyUrl.searchParams.set('format_id', 'best');
@@ -79,7 +78,9 @@ export async function streamVideoDownload(req, res, ticket) {
     let remote;
     for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
       await assertPublicHost(url);
-      remote = await fetch(url, { redirect: 'manual', signal: controller.signal, headers: { Accept: 'video/*,application/octet-stream;q=0.9,*/*;q=0.5' } });
+      const headers = { Accept: 'video/*,application/octet-stream;q=0.9,*/*;q=0.5' };
+      if (url.hostname === 'api.interapi.dev') headers['X-API-Key'] = env.INTERAPI_API_KEY || '';
+      remote = await fetch(url, { redirect: 'manual', signal: controller.signal, headers });
       if (remote.status >= 300 && remote.status < 400 && remote.headers.get('location')) {
         if (redirects === maxRedirects) throw new Error('El proveedor redirigió demasiadas veces.');
         await remote.body?.cancel().catch(() => {});
