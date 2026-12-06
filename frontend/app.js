@@ -40,6 +40,9 @@ function setMode(nextMode) {
 }
 
 $('#processBtn').onclick = async () => {
+  const button = $('#processBtn');
+  if (button.disabled) return;
+  button.disabled = true;
   const url = $('#urlInput').value.trim();
   showResult('Revisando el enlace…');
   try {
@@ -57,15 +60,27 @@ $('#processBtn').onclick = async () => {
       method: 'POST',
       body: JSON.stringify({ url, rightsConfirmed: true }),
     });
+    const downloads = processed.downloads || [];
     showResult(`${processed.job.detail} Esta consulta consumió ${processed.requestCost} créditos del proveedor. Te quedan ${processed.remaining} consultas hoy.`, 'success');
-    for (const item of processed.downloads || []) {
+    for (const [index, item] of downloads.entries()) {
       const link = document.createElement('a');
       link.href = item.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.className = 'video-download-link';
-      link.textContent = `Descargar video · ${item.quality}`;
+      link.download = `videogo-${checked.platform}-${index + 1}.mp4`;
+      link.textContent = `${index === 0 ? 'Descargar ahora' : 'Descargar otra opción'} · ${item.quality}`;
       $('#result').append(document.createElement('br'), link);
+      if (index === 0) {
+        // Start one download automatically after the provider has returned a validated video URL.
+        link.click();
+      }
+    }
+    if (downloads.length) {
+      const note = document.createElement('p');
+      note.className = 'download-started';
+      note.textContent = 'La descarga debería comenzar automáticamente. Si tu navegador la bloquea, usa “Descargar ahora”.';
+      $('#result').append(note);
     }
     if (processed.openUrl) {
       const original = document.createElement('a');
@@ -77,6 +92,8 @@ $('#processBtn').onclick = async () => {
     }
   } catch (error) {
     showResult(error.message, 'error');
+  } finally {
+    button.disabled = false;
   }
 };
 
