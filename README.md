@@ -86,7 +86,7 @@ Abre la carpeta `android/` desde Android Studio y configura el SDK 35. Este scaf
 
 - Panel general: `/admin/`.
 - Usuarios: `/admin/users.html`.
-- Roles y permisos: `/admin/roles.html` (solo superadministrador puede cambiar roles y permisos).
+
 - Proveedores: `/admin/providers.html` (los secretos se referencian por nombre de variable; las claves nunca aparecen en el navegador).
 - Seguridad y 2FA: `/admin/security.html`.
 - Reportes de moderación: `/moderator.html` (requiere permiso `reports.read`).

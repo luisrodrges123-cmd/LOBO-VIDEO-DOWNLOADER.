@@ -170,14 +170,23 @@ if (tiktokFlow && !['signed-in', 'connected', 'admin-2fa'].includes(tiktokFlow))
 if (tiktokFlow === 'connected') showResult('La cuenta de TikTok se conectó correctamente. Ve a Mi perfil para revisar la conexión.', 'success');
 if (new URLSearchParams(location.search).get('login') === '1') { setMode('login'); dialog.showModal(); }
 
-api('/auth/me').then(({ user }) => {
+const publicView = new URLSearchParams(location.search).get('vista') === 'publica';
+if (!publicView) api('/auth/me').then(({ user }) => {
   currentUser = user;
   if (!user) return;
-  if (user.roles?.some(role => ['admin', 'superadmin'].includes(role))) { location.href = '/admin/'; return; }
-  if (user.roles?.includes('moderator')) { location.href = '/moderator.html'; return; }
   $('#profileLink').hidden = false;
   $('#loginOpen').hidden = true;
   $('#registerOpen').hidden = true;
+  if (user.roles?.some(role => ['admin', 'superadmin'].includes(role))) {
+    $('#profileLink').href = '/admin/';
+    $('#profileLink').textContent = 'Panel de administración';
+    return;
+  }
+  if (user.roles?.includes('moderator')) {
+    $('#profileLink').href = '/moderator.html';
+    $('#profileLink').textContent = 'Panel de moderación';
+    return;
+  }
   $('#profileLink').textContent = `Mi perfil · ${user.username}`;
 }).catch(() => {});
 
