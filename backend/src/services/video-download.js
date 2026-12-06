@@ -25,7 +25,8 @@ export function readVideoDownloadTicket(ticket, userId) {
     if (data.length < 29) return null;
     const decipher = crypto.createDecipheriv('aes-256-gcm', ticketKey, data.subarray(0, 12));
     decipher.setAuthTag(data.subarray(12, 28));
-    const payload = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString());
+    const serialized = Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString();
+    const payload = JSON.parse(Buffer.from(serialized, 'base64url').toString());
     const target = new URL(payload.sourceUrl);
     if (!['instagram', 'tiktok', 'youtube'].includes(payload.platform) || payload.uid !== String(userId) || payload.exp < Date.now() || payload.exp > Date.now() + 5 * 60_000 || target.protocol !== 'https:' || target.username || target.password) return null;
     return payload;
