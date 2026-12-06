@@ -14,6 +14,7 @@ import { env } from './config/env.js';
 import { requireAuth, requireAdmin, requireSuperAdmin, requirePermission, requireModerator, ROLE_PERMISSIONS } from './middleware/auth.js';
 import { validateLink } from './services/links.js';
 import { getAuthorizedVideoLinks, InterApiError } from './services/interapi.js';
+import { createVideoDownloadTicket, readVideoDownloadTicket, streamVideoDownload } from './services/video-download.js';
 import { mailConfigured, sendMail } from './services/mailer.js';
 import { createTotpSecret, encryptTotpSecret, decryptTotpSecret, totpAt, totpUri, verifyTotp } from './services/totp.js';
 import { r2Configured, createUploadUrl, createDownloadUrl, createPreviewUrl, getObjectMetadata, deleteObject } from './services/r2.js';
@@ -22,7 +23,7 @@ const app = express();
 const PgStore = connectPg(session);
 if (env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 const r2Origin=env.R2_ACCOUNT_ID?`https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`:null;
-app.use(helmet({contentSecurityPolicy:{directives:{connectSrc:["'self'",...(r2Origin?[r2Origin]:[])],mediaSrc:["'self'",...(r2Origin?[r2Origin]:[])],imgSrc:["'self'",'data:','https:']}}})); app.use(cors({origin:env.APP_ORIGIN,credentials:true})); app.use(express.json({limit:'20kb',verify:(req,_res,buf)=>{req.rawBody=Buffer.from(buf);}}));
+app.use(helmet({contentSecurityPolicy:{directives:{connectSrc:["'self'",...(r2Origin?[r2Origin]:[])],mediaSrc:["'self'",...(r2Origin?[r2Origin]:[])],imgSrc:["'self'",'data:','https:']}}})); app.use(cors({origin:env.APP_ORIGIN,credentials:true})); app.use(express.json({limit:'20kb',verify:(req,_res,buf)=>{req.rawBody=Buffer.from(buf);}})); app.use(express.urlencoded({extended:false,limit:'16kb'}));
 app.use(session({store:new PgStore({pool,tableName:'user_sessions',createTableIfMissing:false}),name:'lobo.sid',secret:env.SESSION_SECRET,resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:'lax',secure:env.NODE_ENV==='production',maxAge:1000*60*60*24*7}}));
 app.use('/api/auth', rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:true,legacyHeaders:false}));
 const query = (sql,params=[]) => pool.query(sql,params);
@@ -61,6 +62,11 @@ app.post('/api/media/files/:id/download-link',requireAuth,async(req,res,next)=>{
 app.delete('/api/media/files/:id',requireAuth,async(req,res,next)=>{try{const asset=await query('SELECT object_key FROM media_assets WHERE id=$1 AND user_id=$2',[req.params.id,req.session.user.id]);if(!asset.rowCount)return res.status(404).json({error:'Archivo no encontrado.'});if(r2Configured)await deleteObject(asset.rows[0].object_key);await query('DELETE FROM media_assets WHERE id=$1',[req.params.id]);await audit(req,'media_file_deleted',{assetId:req.params.id});res.status(204).end();}catch(e){next(e);}});
 app.get('/api/user/statistics',requireAuth,async(req,res,next)=>{try{const r=await query("SELECT count(*)::int total,count(*) FILTER(WHERE created_at>=date_trunc('day',now()) AND created_at<date_trunc('day',now())+interval '1 day')::int today FROM download_jobs WHERE user_id=$1",[req.session.user.id]);const u=await query("SELECT daily_limit,premium_status,premium_until,premium_override_status,premium_override_until FROM users WHERE id=$1",[req.session.user.id]);const premium=hasPremiumAccess(u.rows[0]);const dailyLimit=premium?100:Math.min(10,u.rows[0].daily_limit);res.json({...r.rows[0],plan:premium?'premium':'free',premiumUntil:premium&&u.rows[0].premium_override_status==='active'?u.rows[0].premium_override_until:u.rows[0].premium_until,dailyLimit,remaining:Math.max(0,dailyLimit-r.rows[0].today)});}catch(e){next(e);}});
 app.post('/api/download/validate',async(req,res)=>{const result=validateLink(req.body?.url||'');res.status(result.ok?200:400).json(result);});
+app.post('/api/download/file',requireAuth,rateLimit({windowMs:60_000,limit:10,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>String(req.session.user.id)}),async(req,res)=>{
+  const ticket=readVideoDownloadTicket(req.body?.ticket,req.session.user.id);
+  if(!ticket)return res.status(410).json({error:'El enlace de descarga venció. Vuelve a consultar el video.'});
+  await streamVideoDownload(req,res,ticket);
+});
 app.post('/api/download/process',requireAuth,async(req,res,next)=>{
   let client;
   let inTransaction=false;
@@ -80,13 +86,14 @@ app.post('/api/download/process',requireAuth,async(req,res,next)=>{
     const limit=premium?100:Math.min(10,user.rows[0].daily_limit);
     if(count.rows[0].n>=limit){await client.query('ROLLBACK');inTransaction=false;return res.status(429).json({error:`Alcanzaste tu límite de ${limit} consultas diarias.`});}
     const result=await getAuthorizedVideoLinks(link.platform,link.canonicalUrl);
+    const downloads=result.downloads.map(({url,quality})=>({url:'/api/download/file',ticket:createVideoDownloadTicket(url,req.session.user.id,link.platform),quality}));
     const title=result.title?` · ${result.title}`:'';
     const detail=`Encontramos ${result.downloads.length} opción(es) de video${title}.`;
     const job=await client.query("INSERT INTO download_jobs(user_id,url,platform,status,detail) VALUES($1,$2,$3,'validated',$4) RETURNING id,status,detail,created_at",[req.session.user.id,link.canonicalUrl,link.platform,detail]);
     await client.query('INSERT INTO download_history(user_id,job_id,action) VALUES($1,$2,$3)',[req.session.user.id,job.rows[0].id,'validated']);
     await client.query('COMMIT');inTransaction=false;
     await audit(req,'video_links_received',{platform:link.platform,requestCost:result.requestCost});
-    res.json({job:job.rows[0],platform:link.platform,openUrl:link.canonicalUrl,downloads:result.downloads,downloadAvailable:true,requestCost:result.requestCost,limit,remaining:Math.max(0,limit-count.rows[0].n-1)});
+    res.json({job:job.rows[0],platform:link.platform,openUrl:link.canonicalUrl,downloads,downloadAvailable:true,requestCost:result.requestCost,limit,remaining:Math.max(0,limit-count.rows[0].n-1)});
   }catch(e){
     if(client&&inTransaction)await client.query('ROLLBACK').catch(()=>{});
     if(e instanceof InterApiError)return res.status(e.status).json({error:e.message});

@@ -37,7 +37,7 @@ La app Android es un esqueleto visual de Android Studio y todavía **no** implem
 
 - Auth: registro, inicio de sesión, `POST /api/auth/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password` y `/login/2fa`; `GET /api/auth/me`.
 - Usuario: perfil, cambio de contraseña, cierre de otras sesiones, solicitud de baja, historial selectivo, notificaciones y preferencias.
-- Enlaces: `POST /api/download/validate`, `/process`; `GET /api/download/history`, `/status/:id`.
+- Enlaces: `POST /api/download/validate`, `/process` y `/file`; `GET /api/download/history`, `/status/:id`. La respuesta de archivo se transmite como descarga adjunta desde el servidor.
 - Admin: dashboard, usuarios, asignación de roles, permisos, proveedores, reportes, auditoría y configuración 2FA; todos los cambios sensibles se verifican en el servidor.
 - Configuración: `GET /api/settings`, `PUT /api/admin/settings`, `GET /api/maintenance`, `PUT /api/admin/maintenance`.
 - App: `GET /api/app/version`, `/api/app/update?versionCode=1`.
@@ -47,7 +47,7 @@ Verificación de correo y recuperación requieren `RESEND_API_KEY` y `EMAIL_FROM
 
 ## Seguridad y producción
 
-La contraseña se procesa con bcrypt (12 rondas); las consultas usan parámetros SQL; Helmet, límite de solicitudes de autenticación, CORS por origen, cookie HttpOnly/SameSite y controles de rol están configurados. HTTPS es obligatorio para cookies seguras en producción. CORS/CSRF deben revisarse al cambiar el modelo de dominios; no se permiten hosts locales y sólo se detecta la plataforma, no se hace fetch remoto a la URL recibida. No guardes secretos en Git.
+La contraseña se procesa con bcrypt (12 rondas); las consultas usan parámetros SQL; Helmet, límite de solicitudes de autenticación, CORS por origen, cookie HttpOnly/SameSite y controles de rol están configurados. HTTPS es obligatorio para cookies seguras en producción. CORS/CSRF deben revisarse al cambiar el modelo de dominios. El archivo se obtiene desde el enlace HTTPS firmado y cifrado por el servidor, con sesión requerida, límite de tamaño y comprobación de destinos públicos en DNS antes de cada salto. No guardes secretos en Git.
 
 Antes de producción: configura dominio HTTPS, `APP_ORIGIN`, `PUBLIC_BASE_URL`, `DATABASE_URL`, `SESSION_SECRET`, proxy de Render, políticas de retención, correo transaccional, términos y privacidad revisados, monitoreo y copias de seguridad. La verificación de URL bloquea IP literal/locales, pero la protección SSRF completa (DNS rebinding y rangos IPv6 privados) será necesaria antes de habilitar cualquier fetch remoto. Actualmente no se hace ese fetch.
 
@@ -72,7 +72,8 @@ Abre la carpeta `android/` desde Android Studio y configura el SDK 35. Este scaf
 ## Proveedor de video
 
 - Render: agrega `INTERAPI_API_KEY` con una clave recién generada. La clave compartida en el chat debe revocarse y reemplazarse.
-- El backend usa el header `X-API-Key`, y devuelve enlaces HTTPS de video sin exponer la clave.
+- El backend usa el header `X-API-Key`, obtiene los videos y los transmite como archivos adjuntos desde VIDEOGO sin exponer la clave ni el enlace temporal del proveedor.
+- El límite de entrega por archivo es 512 MiB (`VIDEO_DOWNLOAD_MAX_BYTES`); puede ajustarse en la configuración del servidor.
 - Los enlaces solo deben solicitarse para videos propios o autorizados. Las respuestas exitosas usan créditos del proveedor según la plataforma.
 - Usuario: `https://lobo-video-downloader.onrender.com/`. Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión y 2FA).
 - Las contraseñas de usuario/admin no se guardan en el repositorio. La cuenta inicial se crea con `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD` en Render.

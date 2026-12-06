@@ -27,6 +27,7 @@ const schema = z.object({
   TIKTOK_CLIENT_SECRET: z.string().optional(),
   TIKTOK_REDIRECT_URI: z.string().url().optional(),
   TIKTOK_VIDEO_LIST_APPROVED: z.enum(['true', 'false']).default('false'),
-  INTERAPI_API_KEY: z.string().optional()
+  INTERAPI_API_KEY: z.string().optional(),
+  VIDEO_DOWNLOAD_MAX_BYTES: z.coerce.number().int().positive().default(536870912)
 });
 export const env = schema.parse(process.env);

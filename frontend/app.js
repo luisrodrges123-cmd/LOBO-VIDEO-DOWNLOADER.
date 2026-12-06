@@ -21,6 +21,21 @@ function showResult(message, type = '') {
   box.className = `result ${type}`;
 }
 
+function startVideoDownload(item) {
+  const form = document.createElement('form');
+  const ticket = document.createElement('input');
+  form.method = 'POST';
+  form.action = item.url;
+  form.hidden = true;
+  ticket.type = 'hidden';
+  ticket.name = 'ticket';
+  ticket.value = item.ticket;
+  form.append(ticket);
+  document.body.append(form);
+  form.submit();
+  form.remove();
+}
+
 function setMode(nextMode) {
   mode = nextMode;
   $('#authTitle').textContent = mode === 'login' ? 'Inicia sesión' : 'Crear cuenta';
@@ -65,15 +80,13 @@ $('#processBtn').onclick = async () => {
     for (const [index, item] of downloads.entries()) {
       const link = document.createElement('a');
       link.href = item.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
       link.className = 'video-download-link';
-      link.download = `videogo-${checked.platform}-${index + 1}.mp4`;
       link.textContent = `${index === 0 ? 'Descargar ahora' : 'Descargar otra opción'} · ${item.quality}`;
+      link.onclick = event => { event.preventDefault(); startVideoDownload(item); };
       $('#result').append(document.createElement('br'), link);
       if (index === 0) {
-        // Start one download automatically after the provider has returned a validated video URL.
-        link.click();
+        // The same-origin POST receives Content-Disposition: attachment and streams the verified file.
+        startVideoDownload(item);
       }
     }
     if (downloads.length) {

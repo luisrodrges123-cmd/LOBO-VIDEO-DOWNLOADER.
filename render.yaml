@@ -56,3 +56,5 @@ services:
         value: "false"
       - key: INTERAPI_API_KEY
         sync: false
+      - key: VIDEO_DOWNLOAD_MAX_BYTES
+        value: "536870912"
