@@ -8,10 +8,10 @@ import { env } from '../config/env.js';
 const ticketKey = crypto.createHash('sha256').update(`VIDEOGO video delivery:${env.SESSION_SECRET}`).digest();
 const maxRedirects = 4;
 
-export function createVideoDownloadTicket(url, userId, platform) {
-  const target = new URL(url);
+export function createVideoDownloadTicket(sourceUrl, userId, platform) {
+  const target = new URL(sourceUrl);
   if (target.protocol !== 'https:' || target.username || target.password) throw new Error('Enlace de descarga no válido.');
-  const payload = Buffer.from(JSON.stringify({ url: target.toString(), uid: String(userId), platform, exp: Date.now() + 5 * 60_000 })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ sourceUrl: target.toString(), uid: String(userId), platform, exp: Date.now() + 5 * 60_000 })).toString('base64url');
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', ticketKey, iv);
   const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
@@ -26,8 +26,8 @@ export function readVideoDownloadTicket(ticket, userId) {
     const decipher = crypto.createDecipheriv('aes-256-gcm', ticketKey, data.subarray(0, 12));
     decipher.setAuthTag(data.subarray(12, 28));
     const payload = JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString());
-    const target = new URL(payload.url);
-    if (payload.uid !== String(userId) || payload.exp < Date.now() || payload.exp > Date.now() + 5 * 60_000 || target.protocol !== 'https:' || target.username || target.password) return null;
+    const target = new URL(payload.sourceUrl);
+    if (!['instagram', 'tiktok', 'youtube'].includes(payload.platform) || payload.uid !== String(userId) || payload.exp < Date.now() || payload.exp > Date.now() + 5 * 60_000 || target.protocol !== 'https:' || target.username || target.password) return null;
     return payload;
   } catch {
     return null;
@@ -65,7 +65,16 @@ export async function streamVideoDownload(req, res, ticket) {
   const timeout = setTimeout(() => controller.abort(), 120_000);
   req.on('aborted', () => controller.abort());
   res.on('close', () => { if (!res.writableEnded) controller.abort(); });
-  let url = new URL(ticket.url);
+  const proxyUrl = new URL(ticket.platform === 'youtube' ? '/api/v1/youtube/file' : '/api/v1/media/file', 'https://api.interapi.dev');
+  proxyUrl.searchParams.set('url', ticket.sourceUrl);
+  proxyUrl.searchParams.set('api', env.INTERAPI_API_KEY || '');
+  if (ticket.platform === 'youtube') {
+    proxyUrl.searchParams.set('kind', 'video');
+    proxyUrl.searchParams.set('format_id', 'best');
+  } else {
+    proxyUrl.searchParams.set('source', ticket.platform);
+  }
+  let url = proxyUrl;
   try {
     let remote;
     for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
@@ -86,13 +95,6 @@ export async function streamVideoDownload(req, res, ticket) {
       await remote.body.cancel().catch(() => {});
       throw new Error('El proveedor no devolvió un archivo de video descargable.');
     }
-    const contentLength = remote.headers.get('content-length');
-    const length = contentLength && /^\d+$/.test(contentLength) ? Number(contentLength) : null;
-    if (length !== null && length > env.VIDEO_DOWNLOAD_MAX_BYTES) {
-      await remote.body.cancel().catch(() => {});
-      res.status(413).json({ error: 'El video supera el tamaño máximo permitido.' });
-      return;
-    }
     const extension = contentType === 'video/webm' ? 'webm' : contentType === 'video/quicktime' ? 'mov' : 'mp4';
     const filename = `videogo-${ticket.platform}-${new Date().toISOString().slice(0, 10)}.${extension}`;
     res.set({
@@ -101,7 +103,6 @@ export async function streamVideoDownload(req, res, ticket) {
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff'
     });
-    if (length !== null && Number.isSafeInteger(length)) res.set('Content-Length', String(length));
     let bytes = 0;
     const maxBytes = env.VIDEO_DOWNLOAD_MAX_BYTES;
     const limitStream = new Transform({ transform(chunk, _encoding, callback) {

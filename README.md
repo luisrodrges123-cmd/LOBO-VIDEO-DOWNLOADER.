@@ -72,7 +72,7 @@ Abre la carpeta `android/` desde Android Studio y configura el SDK 35. Este scaf
 ## Proveedor de video
 
 - Render: agrega `INTERAPI_API_KEY` con una clave recién generada. La clave compartida en el chat debe revocarse y reemplazarse.
-- El backend usa el header `X-API-Key`, obtiene los videos y los transmite como archivos adjuntos desde VIDEOGO sin exponer la clave ni el enlace temporal del proveedor.
+- El backend usa `X-API-Key` para consultar el proveedor y su endpoint oficial de archivos para entregar el video como adjunto desde VIDEOGO, sin enviar la clave ni el enlace temporal al navegador.
 - El límite de entrega por archivo es 512 MiB (`VIDEO_DOWNLOAD_MAX_BYTES`); puede ajustarse en la configuración del servidor.
 - Los enlaces solo deben solicitarse para videos propios o autorizados. Las respuestas exitosas usan créditos del proveedor según la plataforma.
 - Usuario: `https://lobo-video-downloader.onrender.com/`. Administración: `https://lobo-video-downloader.onrender.com/admin/` (requiere sesión y 2FA).

@@ -86,7 +86,7 @@ app.post('/api/download/process',requireAuth,async(req,res,next)=>{
     const limit=premium?100:Math.min(10,user.rows[0].daily_limit);
     if(count.rows[0].n>=limit){await client.query('ROLLBACK');inTransaction=false;return res.status(429).json({error:`Alcanzaste tu límite de ${limit} consultas diarias.`});}
     const result=await getAuthorizedVideoLinks(link.platform,link.canonicalUrl);
-    const downloads=result.downloads.map(({url,quality})=>({url:'/api/download/file',ticket:createVideoDownloadTicket(url,req.session.user.id,link.platform),quality}));
+    const downloads=result.downloads.map(({quality})=>({url:'/api/download/file',ticket:createVideoDownloadTicket(link.canonicalUrl,req.session.user.id,link.platform),quality}));
     const title=result.title?` · ${result.title}`:'';
     const detail=`Encontramos ${result.downloads.length} opción(es) de video${title}.`;
     const job=await client.query("INSERT INTO download_jobs(user_id,url,platform,status,detail) VALUES($1,$2,$3,'validated',$4) RETURNING id,status,detail,created_at",[req.session.user.id,link.canonicalUrl,link.platform,detail]);
